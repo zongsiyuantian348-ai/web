@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>MONKEY SURVIVAL ONLINE</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9fcbd0;font-family:system-ui,sans-serif;touch-action:none;color:#fff}
+canvas{display:block}
+#game{position:fixed;inset:0}
+#hud{position:absolute;inset:0;pointer-events:none}
+.panel{background:#203c31d9;border:1px solid #ffffff45;border-radius:13px;padding:8px 11px;box-shadow:0 3px 12px #0003;backdrop-filter:blur(5px)}
+#top{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#stats{font-size:11px;line-height:1.7;min-width:142px}
+.bar{height:6px;background:#ffffff40;border-radius:9px;overflow:hidden;margin:2px 0 4px}
+.bar i{display:block;height:100%;width:100%;background:#80d879}
+#foodbar i{background:#efc46b}#stambar i{background:#77c9e8}#oxygenbar{display:none}#oxygenbar i{background:#5dd9ef}
+#bagmini{font-size:11px;text-align:right;line-height:1.65}
+#roommini{font-size:10px;margin-top:3px;color:#ffe4a5}
+#actions{position:absolute;right:26px;bottom:26px;display:flex;flex-direction:column;gap:12px;align-items:center;pointer-events:auto}
+#invopen{position:absolute;left:145px;bottom:38px;width:58px;height:58px;border-radius:15px;background:#355f50ed;border:2px solid #ffffffa0;color:#fff;font-weight:900;font-size:11px;pointer-events:auto;box-shadow:0 4px 12px #0004}
+#treehp{position:absolute;display:none;transform:translate(-50%,-100%);width:112px;padding:5px 7px;border-radius:8px;background:#203c31e8;border:1px solid #ffffff90;text-align:center;font-size:10px;pointer-events:none;text-shadow:0 1px 2px #000}
+#treehpbar{height:7px;background:#ffffff50;border-radius:8px;overflow:hidden;margin-top:3px}
+#treehpbar i{display:block;width:100%;height:100%;background:#e56d52;transition:width .12s}
+#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;transform:translate(-50%,-50%);border-radius:50%;background:#fff;box-shadow:0 0 3px #000;pointer-events:none}
+#chargeRing{position:absolute;left:50%;top:50%;width:38px;height:38px;transform:translate(-50%,-50%);border-radius:50%;background:conic-gradient(#ffd36d 0deg,transparent 0deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));pointer-events:none;display:none}
+#chargeText{position:absolute;left:50%;top:calc(50% + 27px);transform:translateX(-50%);font-size:10px;color:#fff;text-shadow:0 1px 4px #000;display:none;pointer-events:none}
+.action{border:2px solid #ffffffa0;border-radius:50%;width:66px;height:66px;background:#d88b4ddd;color:white;font-weight:900;font-size:11px;box-shadow:0 4px 12px #0004;touch-action:none}
+.action.small{width:72px;height:72px;background:#355f50e8;font-size:13px}#jump{width:76px;height:76px;margin-right:18px;font-size:13px}
+.action:active{transform:scale(.92)}
+.craftcard button:active,.btn:active,#placepanel button:active,.slot:active{transform:scale(.94);filter:brightness(1.12)}
+.craftcard button,.btn,#placepanel button,.slot{transition:transform .08s ease,filter .08s ease}
+.slot.selectable{cursor:pointer;border-color:#f1c16e}
+.slot .count{color:#ffe4a5;font-weight:900}
+#joystick{position:absolute;left:18px;bottom:18px;width:112px;height:112px;border-radius:50%;background:#203c3166;border:2px solid #ffffff70;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#f4d5a0;border:3px solid white;box-shadow:0 3px 8px #0005}
+#lookhint{position:absolute;right:90px;bottom:95px;font-size:10px;text-shadow:0 1px 4px #000;opacity:.75}
+#placepanel{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);display:none;gap:7px;align-items:center;justify-content:center;background:#203c31ed;border:1px solid #fff8;border-radius:14px;padding:8px;pointer-events:auto;white-space:nowrap}
+#placepanel button{border:0;border-radius:9px;padding:10px 12px;background:#f1c16e;color:#49351d;font-weight:900;font-size:12px}
+#craftlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.craftcard{background:#ffffff16;border:1px solid #ffffff35;border-radius:12px;padding:9px;text-align:center;min-width:0}
+.crafticon{font-size:30px;line-height:1.3}
+.craftname{font-weight:900;font-size:13px;margin:3px}
+.costs{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:7px 0;font-size:11px;color:#f5e8c9}
+.costitem{background:#0003;border-radius:7px;padding:4px 6px}
+.craftcard button{width:100%;border:0;border-radius:8px;padding:8px;background:#f1c16e;color:#49351d;font-weight:900}
+.craftcard button:disabled{background:#777;color:#ddd;opacity:.65}
+#toast{display:none!important}
+#menu{position:absolute;inset:0;background:#14271fce;display:flex;align-items:center;justify-content:center;padding:14px;pointer-events:auto;overflow:auto}
+#menuCard{width:min(94vw,440px);max-height:94%;overflow:auto;background:#294b3bed;border:1px solid #ffffff55;border-radius:20px;padding:18px;box-shadow:0 12px 40px #0007}
+h1{font-size:23px;margin:0 0 5px}h2{font-size:16px;margin:14px 0 7px}
+.sub{font-size:11px;color:#d7e5d8;line-height:1.6}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff70;background:#172c23;color:#fff;font-size:16px;letter-spacing:2px;margin:5px 0}
+.btn{border:0;border-radius:11px;padding:11px 13px;background:#f1c16e;color:#49351d;font-weight:900;font-size:13px;margin:4px 3px 4px 0}
+.btn.alt{background:#d9e7d3}.btn.dark{background:#496c59;color:white}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#inventory{position:absolute;inset:0;background:#09150fc9;display:none;align-items:center;justify-content:center;padding:10px;pointer-events:none;z-index:16}
+#invcard{position:relative;display:flex;flex-direction:row;gap:12px;width:160vw;min-width:0;height:153dvh;max-height:none;overflow:hidden;touch-action:pan-y;background:#203c31f5;border:1px solid #ffffff85;border-radius:18px;padding:20px;pointer-events:auto;box-shadow:0 8px 30px #0009;transform:scale(.6);transform-origin:center center}
+#items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;touch-action:pan-y}
+#items .slot{padding:8px 6px;font-size:12px;min-width:0;line-height:1.35}
+#items .slot b{font-size:24px;margin-bottom:3px}
+#items .slot .btn{font-size:11px;padding:7px 6px;margin:3px 1px}
+#craftlist{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.craftcard{padding:12px}
+.crafticon{font-size:36px}.craftname{font-size:15px}.craftcard .sub{font-size:12px;line-height:1.45}.costs{font-size:12px;margin:8px 0}.craftcard button{font-size:13px;padding:10px 7px}
+#invcard h2{font-size:18px;margin:12px 0 8px}
+#invcard .sub{font-size:12px;line-height:1.5}
+#invhead{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:#294b3b;padding:5px 0 10px;z-index:2}
+#invclose{width:38px;height:38px;flex:0 0 38px;padding:0;border-radius:10px;font-size:22px;margin:0}
+#items{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#items .slot{padding:10px 7px;font-size:13px;touch-action:pan-y;min-height:104px}
+#items .slot b{font-size:30px}
+#dragghost{position:fixed;left:0;top:0;display:none;z-index:1000;pointer-events:none;transform:translate(-50%,-50%);min-width:48px;padding:7px 10px;border-radius:12px;background:#172c23ed;border:2px solid #ffd36d;box-shadow:0 5px 18px #0009;text-align:center;font-size:11px;color:white;white-space:nowrap}
+#dragghost b{display:block;font-size:27px;line-height:1.1}
+#hotbar{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);display:flex;gap:6px;z-index:5;pointer-events:auto}
+.hot-slot{width:clamp(48px,9vw,66px);height:58px;border:2px solid #ffffffa0;border-radius:10px;background:#203c31d9;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;position:relative;touch-action:none}
+.hot-slot b{font-size:22px;line-height:1.1}.hot-slot.active{border:3px solid #ffd36d;background:#71552ddc}.hot-slot small{font-size:9px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hot-slot .qty{position:absolute;right:4px;top:2px;font-size:9px;color:#ffe4a5}
+#chestui{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:12px;background:#09150fbd;pointer-events:auto;z-index:18}#chestcard{width:min(92vw,560px);max-height:82dvh;overflow:auto;background:#294b3bf5;border:1px solid #fff8;border-radius:16px;padding:16px}#chestitems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.chestrow{background:#ffffff15;border:1px solid #ffffff35;border-radius:9px;padding:8px;font-size:12px}.chestrow button{margin:4px 2px;padding:7px;border:0;border-radius:7px;background:#f1c16e;color:#49351d;font-weight:800}
+#cookui{position:absolute;inset:0;display:none;align-items:center;justify-content:flex-end;padding:12px;background:#10231e99;pointer-events:auto;z-index:15}
+#cookcard{width:min(94vw,430px);background:#294b3bf5;border:1px solid #fff8;border-radius:16px;padding:16px;box-shadow:0 10px 30px #0008}
+.cookrow{display:flex;align-items:center;justify-content:space-around;gap:8px;margin:14px 0}.cookslot{flex:1;min-height:78px;cursor:pointer;touch-action:none;background:#ffffff18;border:1px solid #ffffff60;border-radius:10px;text-align:center;padding:8px;font-size:12px}
+@media(max-height:430px){#invcard{padding:20px;height:153dvh;width:160vw;transform:scale(.6)}#hotbar{bottom:4px}.hot-slot{height:48px;width:52px}#invhead{top:0}#invside{width:23%;padding:8px 6px}#invmain{padding-right:4px}#items{grid-template-columns:repeat(4,minmax(0,1fr))}#items .slot{min-height:88px;padding:6px 4px}#items .slot .btn{font-size:10px;padding:5px 3px}}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.slot{background:#ffffff16;border:1px solid #ffffff35;border-radius:10px;padding:10px;text-align:center;font-size:12px}
+.slot b{display:block;font-size:18px;margin-bottom:3px}
+#portrait{display:none;position:absolute;inset:0;background:#1d352a;align-items:center;justify-content:center;text-align:center;font-weight:bold;z-index:20}
+@media(max-width:700px){#invcard{width:160vw}#invside{width:24%}#items{grid-template-columns:repeat(3,minmax(0,1fr))}#craftlist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#invside{width:22%;flex:0 0 22%;display:flex;flex-direction:column;align-items:center;gap:10px;background:#142a20;border:1px solid #ffffff35;border-radius:13px;padding:12px 8px;overflow:auto}
+#avatararmor{display:flex;align-items:center;justify-content:center;gap:7px;width:100%}#avatar{font-size:76px;line-height:1.2;flex:0 0 42%;text-align:center;text-shadow:0 5px 8px #0008}
+#armorgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1;min-width:0}
+.armor-slot{min-height:58px;border:1px solid #ffffff55;border-radius:9px;background:#ffffff12;text-align:center;padding:6px 3px;font-size:11px;color:#e6efdf}
+.armor-slot b{display:block;font-size:22px}
+#invmain{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;padding:0 5px 12px 0}
+#bagcontrols{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#ffffff12;border-radius:9px;padding:8px;margin:8px 0}
+#dragqty{width:76px;margin:0;padding:7px 8px;font-size:15px;letter-spacing:0;text-align:center}
+.empty-slot{min-height:104px;display:flex;align-items:center;justify-content:center;color:#a9b9ad;border-style:dashed;background:#ffffff08}
+#cookoutputslot{cursor:pointer;touch-action:manipulation}
+@media(max-width:700px){#invside{width:27%;flex-basis:27%;padding:8px 5px}#avatar{font-size:42px;flex-basis:34%}#avatararmor{gap:3px}#armorgrid{gap:3px}.armor-slot{font-size:8px;min-height:46px;padding:4px 1px}.armor-slot b{font-size:16px}#items{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(orientation:portrait){#portrait{display:flex}}
+@media(max-height:430px){#joystick{width:88px;height:88px;left:12px;bottom:10px}#stick{width:40px;height:40px;margin:-20px}#actions{bottom:10px;right:10px;gap:5px}.action{width:56px;height:56px}#top{top:5px}#invopen{left:112px;bottom:22px;width:50px;height:50px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="game">
+<div id="hud">
+ <div id="top">
+  <div class="panel" id="stats">
+   <b>🐒 MONKEY SURVIVAL</b>
+   <div>❤️ <span id="hp">100</span><div class="bar"><i id="hpbar"></i></div></div>
+   <div>🍌 <span id="hunger">100</span><div class="bar" id="foodbar"><i id="foodfill"></i></div></div>
+   <div>⚡ <span id="stamina">100</span><div class="bar" id="stambar"><i id="stamfill"></i></div></div><div id="oxygenbar">🫧 <span id="oxygen">100</span><div class="bar"><i id="oxygenfill"></i></div><small>下を向いて前進：潜水／上を向いて前進：浮上</small></div>
+  </div>
+  <div class="panel" id="bagmini">
+   <div>🪵 <span id="wood">0</span>　🪨 <span id="stone">0</span></div>
+   <div>🍌 <span id="banana">0</span>　🍓 <span id="berry">0</span></div>
+   <div id="roommini">オフライン</div>
+  </div>
+ </div>
+ <div id="joystick"><div id="stick"></div></div>
+ <div id="actions">
+  <button class="action" id="interact">攻撃</button>
+  <button class="action small" id="jump">JUMP</button>
+  <button class="action" id="terrainMode" style="display:none;background:#876b42dd">掘る</button>
+ </div>
+ <button id="invopen">🎒 BAG</button>
+ <div id="crosshair"></div><div id="chargeRing"></div><div id="chargeText">チャージ 0%</div>
+ <div id="treehp"><b>🌳 木のHP</b><div id="treehpbar"><i></i></div><span id="treehptext">12 / 12</span></div>
+ <div id="placepanel"><button id="rotatebuild">↻ 回転</button><button id="placeconfirm">設置する</button><button id="placecancel">キャンセル</button></div>
+ <div id="toast"></div>
+</div>
+<div id="menu">
+ <div id="menuCard">
+  <h1>🐒 MONKEY SURVIVAL ONLINE</h1>
+  <div class="sub">STORYBOOK WORLD · 最大4人 · 一人称サバイバル</div>
+  <h2>オンラインで遊ぶ</h2>
+  <div class="sub">ホストは部屋を作成。参加者は6桁コードを入力します。</div>
+  <div class="row">
+   <button class="btn" id="host">部屋を作る</button>
+   <button class="btn alt" id="join">コードで参加</button>
+  </div>
+  <input id="roomcode" maxlength="6" inputmode="numeric" placeholder="6桁のルームコード">
+  <div id="netstatus" class="sub">Firebase設定が必要です。設定後にオンライン機能が有効になります。</div>
+  <h2>一人で遊ぶ</h2>
+  <div class="row"><button class="btn dark" id="solo">新しく始める</button><button class="btn alt" id="continueGame">続きから</button></div>
+  <div class="sub">操作：左スティックで移動、前に最大まで倒すとダッシュ。右側スワイプで視点変更。攻撃ボタンで木を叩きます。PCはWASD＋マウス操作。</div>
+  <div class="sub" style="margin-top:10px">※初回のゲーム本体読み込みには通信環境が必要です。オフラインの一人用ワールドはFirebase不要。オンラインプレイのみFirebase設定が必要です。</div>
+ </div>
+</div>
+<div id="inventory">
+ <div id="invcard">
+  <aside id="invside"><h2>プレイヤー</h2><div id="avatararmor"><div id="avatar">🐒</div><div id="armorgrid"><div class="armor-slot" data-armor-slot="head"><b>🪖</b>頭</div><div class="armor-slot" data-armor-slot="body"><b>🦺</b>胴</div><div class="armor-slot" data-armor-slot="hands"><b>🧤</b>手</div><div class="armor-slot" data-armor-slot="feet"><b>🥾</b>足</div></div></div><div class="sub">防具スロット</div></aside>
+  <main id="invmain">
+   <div id="invhead"><h1>🎒 バッグ</h1><button class="btn dark" id="invclose" aria-label="閉じる">×</button></div>
+   <div class="sub">アイテムは枠に収納されます。下の数量を指定して、かまどへまとめてドラッグできます。</div>
+   <div id="bagcontrols"><label for="dragqty">ドラッグ数量</label><input id="dragqty" type="number" min="1" value="1" inputmode="numeric"><span class="sub">アイテムをつかんで移動</span></div>
+   <div class="grid" id="items"></div>
+   <h2 id="crafttitle">クラフト・建築</h2>
+   <div class="sub" id="craftnote">素材がそろったアイテムを作成できます。建築パーツはバッグに収納されます。</div>
+   <div id="craftlist"></div>
+   <h2>食べる</h2>
+   <div class="row"><button class="btn alt" id="eatbanana">🍌 バナナを食べる</button><button class="btn alt" id="eatberry">🍓 ベリーを食べる</button></div>
+  </main>
+ </div>
+</div>
+<div id="chestui"><div id="chestcard"><div class="row" style="justify-content:space-between"><h2>📦 チェスト</h2><button class="btn dark" id="chestclose">×</button></div><div class="sub">バッグとチェストの間でアイテムをまとめて移動できます。</div><div id="chestitems"></div></div></div>
+<div id="dragghost" aria-hidden="true"></div>
+<div id="hotbar" aria-label="アイテムスロット">
+ <button class="hot-slot" data-hotbar="0"><b>＋</b><small>空</small></button>
+ <button class="hot-slot" data-hotbar="1"><b>＋</b><small>空</small></button>
+ <button class="hot-slot" data-hotbar="2"><b>＋</b><small>空</small></button>
+ <button class="hot-slot" data-hotbar="3"><b>＋</b><small>空</small></button>
+ <button class="hot-slot" data-hotbar="4"><b>＋</b><small>空</small></button>
+</div>
+<div id="cookui"><div id="cookcard"><div class="row" style="justify-content:space-between"><h2>🔥 かまど</h2><button class="btn dark" id="cookclose">×</button></div><div class="cookrow"><div class="cookslot" data-cookslot="fuel">燃料（木材）<br><b id="fuelcount">空</b><small>ここへ木材をドラッグ</small></div><div class="cookslot" data-cookslot="meat">材料（生肉）<br><b id="meatcount">空</b><small>ここへ生肉をドラッグ</small></div><div class="cookslot" id="cookoutputslot">完成品<br><b id="cookoutput">焼き肉 0</b><small>タップして全部回収</small></div></div><div class="sub" id="cookstatus">バッグから木材と生肉をそれぞれドラッグして入れてください。</div><div class="row"><button class="btn alt" id="cookbag">🎒 バッグを開く</button><button class="btn" id="smeltstart" style="flex:1">調理開始（5秒）</button></div></div></div>
+<div id="portrait">📱<br><br>スマートフォンを横向きにしてください</div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+// Firebaseはオンライン機能を使う時だけ後から読み込む。失敗してもオフラインは動作する。
+let initializeApp=null,getAuth=null,signInAnonymously=null,onAuthStateChanged=null;
+let getDatabase=null,ref=null,set=null,get=null,update=null,onValue=null,remove=null,onDisconnect=null,runTransaction=null,push=null;
+
+/* ===== Firebase設定：Firebaseコンソールのウェブアプリ設定を入力 ===== */
+const firebaseConfig={
+ apiKey:"AIzaSyAbDFAvbMb7HojeMl-2xdy4KoEJouoHAac",
+ authDomain:"northkoreagame-6821f.firebaseapp.com",
+ databaseURL:"https://northkoreagame-6821f-default-rtdb.asia-southeast1.firebasedatabase.app",
+ projectId:"northkoreagame-6821f",
+ storageBucket:"northkoreagame-6821f.firebasestorage.app",
+ messagingSenderId:"391144498860",
+ appId:"1:391144498860:web:0ddbc0955682473d356109"
+};
+/* ================================================================= */
+
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xa9d9df);
+scene.fog=new THREE.Fog(0xa9d9df,32,95);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,150);
+const viewArm=new THREE.Group();camera.add(viewArm);scene.add(camera);
+const armMat=new THREE.MeshStandardMaterial({color:0x9a613b,roughness:1,flatShading:true});
+const handMat=new THREE.MeshStandardMaterial({color:0xe5b68e,roughness:1,flatShading:true});
+const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),armMat);forearm.position.set(.48,-.48,-.78);forearm.rotation.z=-.35;viewArm.add(forearm);
+const fist=new THREE.Mesh(new THREE.SphereGeometry(.15,7,6),handMat);fist.position.set(.48,-.26,-1.02);viewArm.add(fist);let punchAnim=0;
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.domElement.style.touchAction="none";$("game").prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe4f5ff,0x71804b,1.8));
+const sun=new THREE.DirectionalLight(0xffe7bd,1.8);sun.position.set(-25,45,20);scene.add(sun);
+const mat=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
+const M={grass:mat(0x82b56d),trunk:mat(0x805437),leaf:mat(0x54864e),leaf2:mat(0x78a85c),rock:mat(0x92998c),water:mat(0x69c4ce,.35),wood:mat(0x9a7048),stone:mat(0x9da59a),banana:mat(0xf3d04f),berry:mat(0xc95772),white:mat(0xffffff),monkey:mat(0x9a613b),face:mat(0xe5b68e),dark:mat(0x35251d)};
+const world=new THREE.Group();scene.add(world);
+const terrainMeshes=[];
+let terrainEdits=[];
+const caveFloorMeshes=[];
+let caveFloorEdits=[];
+function terrainDeltaAt(x,z){let d=0;for(const e of terrainEdits){const r=Math.hypot(x-e.x,z-e.z);if(r<e.radius){const t=1-r/e.radius,s=t*t*(3-2*t);d+=e.delta*s}}return THREE.MathUtils.clamp(d,-5,5)}
+function refreshTerrainMeshes(){for(const mesh of terrainMeshes){const p=mesh.geometry.attributes.position,ox=mesh.position.x,oz=mesh.position.z,off=mesh.userData.terrainOffset||0;for(let i=0;i<p.count;i++){const x=p.getX(i)+ox,z=p.getZ(i)+oz;p.setY(i,heightAt(x,z)+off)}p.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere()}}
+function applyTerrainEdit(x,z,delta,radius=3.8){terrainEdits.push({x,z,radius,delta});if(terrainEdits.length>220)terrainEdits.shift();refreshTerrainMeshes();saveLocal();}
+function caveFloorDeltaAt(caveId,x,z){let d=0;for(const e of caveFloorEdits){if(e.caveId!==caveId)continue;const r=Math.hypot(x-e.x,z-e.z);if(r<e.radius){const t=1-r/e.radius;d+=e.delta*t*t*(3-2*t)}}return THREE.MathUtils.clamp(d,-1.8,1.8)}
+function refreshCaveFloors(){for(const item of caveFloorMeshes){const p=item.mesh.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,caveFloorDeltaAt(item.id,p.getX(i),p.getZ(i)));p.needsUpdate=true;item.mesh.geometry.computeVertexNormals();item.mesh.geometry.computeBoundingSphere()}}
+function applyCaveFloorEdit(caveId,x,z,delta,radius=2.8){caveFloorEdits.push({caveId,x,z,delta,radius});if(caveFloorEdits.length>160)caveFloorEdits.shift();refreshCaveFloors();saveLocal();}
+let seed=Math.floor(Math.random()*999999),rng=Math.random;
+function seeded(s){let a=s>>>0;return()=>((a=(a*1664525+1013904223)>>>0)/4294967296)}
+function rand(a,b){return a+rng()*(b-a)}
+const SEA_X=145,SEA_Z=0,SEA_RADIUS=58,SEA_LEVEL=2.2,SEA_FLOOR=-9.2;
+function baseHeightAt(x,z){
+ const seaD=Math.hypot(x-SEA_X,z-SEA_Z);
+ // ワールドシードごとに地形の位相と山の位置を変える。同じ座標でも新規ワールドでは別の地形になる。
+ const phaseX=((seed>>>0)%100003)*.00073,phaseZ=(((seed>>>0)*7)%100019)*.00061;
+ const rolling=Math.sin(x*.1+phaseX)*1.55+Math.cos(z*.12+phaseZ)*1.45+Math.sin((x+z)*.07+phaseX-phaseZ)*1.05+Math.sin(x*.035-z*.043+phaseZ)*1.4;
+ // 海底から海面までを一定の斜面でつなぎ、海面が陸地の上に浮かないようにする。
+ if(seaD<=SEA_RADIUS)return SEA_FLOOR;
+ if(seaD<SEA_RADIUS+18){const t=(seaD-SEA_RADIUS)/18,s=t*t*(3-2*t);return SEA_FLOOR*(1-s)+SEA_LEVEL*s;}
+ if(seaD<SEA_RADIUS+28){const t=(seaD-(SEA_RADIUS+18))/10,s=t*t*(3-2*t);return SEA_LEVEL*(1-s)+rolling*s;}
+ // 90〜180m間隔で高い山を作る。地形メッシュと地面判定の両方がこの高さを使う。
+ const offsetX=38+((seed>>>0)%170),offsetZ=-32+(((seed>>>0)*13)%170);
+ const mx=Math.round((x-offsetX)/170)*170+offsetX,mz=Math.round((z-offsetZ)/170)*170+offsetZ;
+ const d=Math.hypot(x-mx,z-mz);
+ const mountain=27*Math.exp(-(d*d)/(2*22*22))+7*Math.exp(-(d*d)/(2*39*39));
+ return rolling+mountain;
+}
+const pondX=10,pondZ=-9,pondLevel=baseHeightAt(pondX,pondZ)-.08;
+function rawHeightAt(x,z){
+ const base=baseHeightAt(x,z);
+ // 初期エリアの池
+ const d=Math.hypot(x-pondX,z-pondZ);
+ if(d<=6.3)return pondLevel-.52;
+ if(d<8.5){const t=(d-6.3)/2.2,s=t*t*(3-2*t);return (pondLevel-.52)*(1-s)+base*s;}
+ // 外側の自動生成エリアにもチャンクごとの池を作る
+ const cx=Math.floor((x+45)/90),cz=Math.floor((z+45)/90);
+ if(cx!==0||cz!==0){const px=cx*90+22,pz=cz*90-18,pd=Math.hypot(x-px,z-pz),level=baseHeightAt(px,pz)-.08;
+  if(pd<=5.2)return level-.48;
+  if(pd<7.2){const t=(pd-5.2)/2,s=t*t*(3-2*t);return (level-.48)*(1-s)+base*s;}
+ }
+ return base;
+}
+function heightAt(x,z){return rawHeightAt(x,z)+terrainDeltaAt(x,z)}
+const resourceMeshes=[],resourceData={},remotePlayers={},buildings={},worldDrops=[],worldObstacles=[];
+const aimRaycaster=new THREE.Raycaster();
+let playerId=null,auth=null,db=null,roomCode=null,isHost=false,online=false,roomUnsub=null,playersUnsub=null,resUnsub=null,buildUnsub=null;
+let inventory={wood:0,stone:0,dirt:0,banana:0,berry:0,seeds:0,meat:0,cookedMeat:0,smeltedStone:0,hide:0,ironOre:0,coalOre:0,copperOre:0,goldOre:0,coal:0,copperIngot:0,goldIngot:0,caveCrystal:0,leatherHelmet:0,leatherVest:0,leatherGloves:0,leatherBoots:0};
+let buildingItems={fire:0,bench:0,wall:0,floor:0,roof:0,door:0,furnace:0,chest:0,forge:0,raft:0,farmPlot:0,lantern:0};
+let hotbar=[null,null,null,null,null],selectedHotbar=0,draggedItem=null,dragSource=null,dragMoved=false,dragStartX=0,dragStartY=0,dragPointerId=null,suppressHotClickUntil=0;
+let cows=[],wildAnimals=[],caveEntrances=[],caveMode=false,currentCave=null,raftRiding=null,cookBusy=false,cookTimer=0,cookSlots={fuel:0,meat:0,output:0},selectedCookItem=null;
+let dragQuantity=1;
+let hp=100,hunger=100,stamina=100,oxygen=100,playing=false,dayTime=0,swimming=false,seaEntered=false;
+let equippedArmor={head:null,body:null,hands:null,feet:null},activeChest=null,craftingAtForge=false,savedBuildings=[],loadingSave=false;
+let player={x:0,y:0,z:0,yaw:0,pitch:0,vy:0,onGround:true};
+let moveX=0,moveY=0,joy=false,joyId=null,lookId=null,lastX=0,lastY=0,keys={};
+let lastSync=0,lastSave=0,lastSurvival=0,toastTimer=0,lastAttack=0;
+let charging=false,chargeStarted=0,chargeValue=0,chargedReady=false;
+let exhaustedRecovery=false;
+let climbLocked=false,climbing=false,climbingTree=null,treeTopSupport=null,climbOffset={x:0,z:0};
+let currentTargetTree=null;
+let craftedTool={axe:false,pickaxe:false,ironPickaxe:false,shovel:false};
+let heldTool=null,axeModel=null,pickaxeModel=null,shovelModel=null,terrainFillMode=0;
+let placement=null;
+const clock=new THREE.Clock();
+
+function toast(t){$("toast").textContent=t;$("toast").style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").style.opacity=0,1600)}
+function addMesh(geo,material,x,y,z,group=world){const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);group.add(o);return o}
+function clearWorld(){for(const o of [...world.children]){world.remove(o);if(o.geometry)o.geometry.dispose()}resourceMeshes.length=0;worldObstacles.length=0;for(const k in resourceData)delete resourceData[k];for(const k in buildings)delete buildings[k]}
+function buildWorld(worldSeed){
+ seed=worldSeed;rng=seeded(seed);generatedChunks.clear();terrainMeshes.length=0;caveFloorMeshes.length=0;caveMode=false;currentCave=null;raftRiding=null;climbingTree=null;climbing=false;treeTopSupport=null;clearWorld();
+ const geo=new THREE.PlaneGeometry(110,110,70,70);geo.rotateX(-Math.PI/2);
+ const p=geo.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getZ(i);p.setY(i,heightAt(x,z))}
+ geo.computeVertexNormals();const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x83b66d,roughness:1,flatShading:true}));terrain.userData.terrainOffset=0;world.add(terrain);terrainMeshes.push(terrain);
+ const water=addMesh(new THREE.CircleGeometry(6.35,32),M.water,pondX,pondLevel,pondZ);water.rotation.x=-Math.PI/2;
+ const sea=addMesh(new THREE.CircleGeometry(SEA_RADIUS+18,64),M.water,SEA_X,SEA_LEVEL,SEA_Z);sea.rotation.x=-Math.PI/2;sea.material=sea.material.clone();sea.material.side=THREE.DoubleSide;sea.material.transparent=true;sea.material.opacity=.72;
+ const shore=addMesh(new THREE.RingGeometry(6.35,8.1,32),mat(0xb9b17c),pondX,pondLevel-.04,pondZ);shore.rotation.x=-Math.PI/2;
+ for(let i=0;i<15;i++){let a=i/15*Math.PI*2,r=63,h=rand(10,19);let m=addMesh(new THREE.ConeGeometry(rand(5,8),h,6),mat(0x91a79b),Math.cos(a)*r,h/2-2,Math.sin(a)*r);m.rotation.y=rand(0,6)}
+ // Forest in batches
+ // 全ての木を採集可能なリソースとして生成（景観用の木も含む）
+ for(let i=0;i<70;i++){let x,z;do{x=rand(-48,48);z=rand(-48,48)}while(Math.hypot(x-10,z+9)<10||Math.hypot(x,z)<7||Math.hypot(x-SEA_X,z-SEA_Z)<SEA_RADIUS+18);addResource("tree",x,z,"forest_tree_"+i)}
+ for(let i=0;i<70;i++){let x=rand(-49,49),z=rand(-49,49);if(Math.hypot(x-10,z+9)<9||Math.hypot(x-SEA_X,z-SEA_Z)<SEA_RADIUS+18)continue;let s=rand(.3,.9);let r=addMesh(new THREE.DodecahedronGeometry(1,0),M.rock,x,heightAt(x,z)+s*.35,z);r.scale.set(s,s*.65,s*1.1);worldObstacles.push({x,z,y:heightAt(x,z),radius:s*.52,height:s*.75,type:"sceneryRock"})}
+ // collectable trees, rocks and food separate from scenery
+ for(let i=0;i<10;i++){let x=rand(-42,42),z=rand(-42,42);if(Math.hypot(x-10,z+9)<10||Math.hypot(x,z)<8||Math.hypot(x-SEA_X,z-SEA_Z)<SEA_RADIUS+18)continue;addResource("tree",x,z)}
+ for(let i=0;i<4;i++){let x=rand(-44,44),z=rand(-44,44);if(Math.hypot(x-10,z+9)<12||Math.hypot(x,z)<12||Math.hypot(x-SEA_X,z-SEA_Z)<SEA_RADIUS+18)continue;addResource("giantTree",x,z,`giant_tree_${i}`)}
+ for(let i=0;i<42;i++){let x=rand(-45,45),z=rand(-45,45);if(Math.hypot(x-10,z+9)<9)continue;addResource("rock",x,z)}
+ for(let i=0;i<18;i++){let x=rand(-46,46),z=rand(-46,46);if(Math.hypot(x-10,z+9)<10||Math.hypot(x,z)<9)continue;addResource("boulder",x,z)}
+ for(let i=0;i<24;i++){let x=rand(-45,45),z=rand(-45,45);if(Math.hypot(x-10,z+9)<9)continue;addResource(i%2?"banana":"berry",x,z)}
+ for(let i=0;i<95;i++){let x=rand(-48,48),z=rand(-48,48);if(Math.hypot(x-10,z+9)<9||Math.hypot(x-SEA_X,z-SEA_Z)<SEA_RADIUS+18)continue;let f=addMesh(new THREE.ConeGeometry(.09,.3,4),mat([0xf2d16d,0xe98e9b,0xf3eee0][i%3]),x,heightAt(x,z)+.15,z);f.rotation.z=rand(-.3,.3)}
+ cows.length=0;for(let i=0;i<4;i++){let x=rand(-32,32),z=rand(-32,32);if(Math.hypot(x,z)<12){x+=18;z+=12}addCow(x,z)}
+ wildAnimals.length=0;caveEntrances.length=0;
+ for(let i=0;i<5;i++){let x=rand(-40,40),z=rand(-40,40);if(Math.hypot(x,z)<17||Math.hypot(x-10,z+9)<12||Math.hypot(x-SEA_X,z-SEA_Z)<SEA_RADIUS+20)continue;addWildBoar(x,z)}
+ for(let i=0;i<3;i++){let x=rand(-39,39),z=rand(-39,39);if(Math.hypot(x,z)<20||Math.hypot(x-10,z+9)<12||Math.hypot(x-SEA_X,z-SEA_Z)<SEA_RADIUS+20)continue;addCave(x,z,`cave_${i}`)}
+ player.y=Math.max(player.y,heightAt(player.x,player.z));player.vy=0;
+ for(const b of savedBuildings){try{placeBuilding(b)}catch(e){console.warn("建築物の復元に失敗",e)}}
+}
+
+const generatedChunks=new Set();
+function generateWorldChunk(cx,cz){
+ const key=`${cx},${cz}`;if(generatedChunks.has(key))return;generatedChunks.add(key);
+ // 中央の初期ワールドは既存生成を使い、外側だけを追加する。
+ if(cx===0&&cz===0)return;
+ const size=90,ox=cx*size,oz=cz*size;
+ const geo=new THREE.PlaneGeometry(size,size,36,36);geo.rotateX(-Math.PI/2);
+ const pos=geo.attributes.position;
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i)+ox,z=pos.getZ(i)+oz;pos.setY(i,heightAt(x,z)-.018)}
+ geo.computeVertexNormals();const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x83b66d,roughness:1,flatShading:true}));ground.position.set(ox,0,oz);ground.userData.terrainOffset=-.018;world.add(ground);terrainMeshes.push(ground);
+ const oldRng=rng;rng=seeded((seed+Math.imul(cx+4096,73856093)+Math.imul(cz+4096,19349663))>>>0);
+ for(let i=0;i<13;i++){const x=ox+rand(-42,42),z=oz+rand(-42,42);if(Math.hypot(x,z)<12||Math.hypot(x-10,z+9)<11||Math.hypot(x-SEA_X,z-SEA_Z)<SEA_RADIUS+18)continue;addResource("tree",x,z,`chunk_${key}_tree_${i}`)}
+ for(let i=0;i<2;i++){const x=ox+rand(-42,42),z=oz+rand(-42,42);if(Math.hypot(x,z)<14||Math.hypot(x-10,z+9)<14||Math.hypot(x-SEA_X,z-SEA_Z)<SEA_RADIUS+18)continue;addResource("giantTree",x,z,`chunk_${key}_giant_${i}`)}
+ for(let i=0;i<10;i++){const x=ox+rand(-42,42),z=oz+rand(-42,42);if(Math.hypot(x,z)<10||Math.hypot(x-10,z+9)<10)continue;addResource("rock",x,z,`chunk_${key}_stone_${i}`)}
+ for(let i=0;i<3;i++){const x=ox+rand(-42,42),z=oz+rand(-42,42);if(Math.hypot(x,z)<10||Math.hypot(x-10,z+9)<10||Math.hypot(x-SEA_X,z-SEA_Z)<SEA_RADIUS+18)continue;addResource(i%2?"banana":"berry",x,z,`chunk_${key}_food_${i}`)}
+ for(let i=0;i<3;i++){const x=ox+rand(-42,42),z=oz+rand(-42,42);if(Math.hypot(x,z)<12||Math.hypot(x-10,z+9)<12)continue;addResource("boulder",x,z,`chunk_${key}_boulder_${i}`)}
+ // 海底の鉄鉱脈。海域のチャンクだけに配置する。
+ if(Math.hypot(ox+45-SEA_X,oz+45-SEA_Z)<95){for(let i=0;i<7;i++){const a=rand(0,Math.PI*2),r=rand(8,48),x=SEA_X+Math.cos(a)*r,z=SEA_Z+Math.sin(a)*r;addResource("ironOre",x,z,`sea_iron_${Math.round(x)}_${Math.round(z)}`)}}
+ // チャンクごとの池（地形側もheightAtで同じ窪みにしている）
+ const px=ox+22,pz=oz-18,pl=baseHeightAt(px,pz)-.08;
+ const water=addMesh(new THREE.CircleGeometry(5.25,28),M.water,px,pl,pz);water.rotation.x=-Math.PI/2;
+ const shore=addMesh(new THREE.RingGeometry(5.25,7.2,28),mat(0xb9b17c),px,pl-.03,pz);shore.rotation.x=-Math.PI/2;
+ rng=oldRng;
+}
+function updateStreamingWorld(){
+ const size=90,cx=Math.floor(player.x/size),cz=Math.floor(player.z/size);
+ for(let x=cx-1;x<=cx+1;x++)for(let z=cz-1;z<=cz+1;z++)generateWorldChunk(x,z);
+}
+
+function addResource(type,x,z,id){
+ id=id||type+"_"+Math.round((x+60)*100)+"_"+Math.round((z+60)*100);
+ if(resourceData[id])return;
+ const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);world.add(group);
+ if(type==="tree"){
+  addMesh(new THREE.CylinderGeometry(.28,.38,2.4,6),M.trunk,0,1.2,0,group);
+  addMesh(new THREE.ConeGeometry(1.45,3.2,6),M.leaf,0,3.1,0,group);
+  addMesh(new THREE.ConeGeometry(1.05,2.4,6),M.leaf2,.1,4.1,.1,group);
+ }else if(type==="giantTree"){
+  addMesh(new THREE.CylinderGeometry(.78,1.02,7.2,10),M.trunk,0,3.6,0,group);
+  addMesh(new THREE.CylinderGeometry(1.04,.78,1.0,10),M.trunk,0,6.8,0,group);
+  addMesh(new THREE.SphereGeometry(3.35,9,7),M.leaf,0,8.1,0,group);
+  addMesh(new THREE.SphereGeometry(2.65,8,6),M.leaf2,1.35,7.65,.35,group);
+  addMesh(new THREE.SphereGeometry(2.5,8,6),M.leaf2,-1.3,7.75,-.25,group);
+ }else if(type==="rock"){
+  let m=addMesh(new THREE.DodecahedronGeometry(.23,0),M.rock,0,.17,0,group);m.scale.set(1.2,.72,.9);
+  addMesh(new THREE.DodecahedronGeometry(.10,0),M.stone,.12,.22,.08,group);
+ }else if(type==="boulder"){
+  let m=addMesh(new THREE.DodecahedronGeometry(1,1),M.rock,0,1.05,0,group);m.scale.set(1.75,1.35,1.55);
+  addMesh(new THREE.DodecahedronGeometry(.42,0),mat(0x657b79),.9,.55,.45,group);
+  addMesh(new THREE.DodecahedronGeometry(.30,0),M.stone,-.82,.62,.4,group);
+  addMesh(new THREE.DodecahedronGeometry(.25,0),M.stone,.2,1.9,-.25,group);
+ }else if(type==="ironOre"){
+  const oreMat=mat(0x53636a,.75),vein=mat(0x9aaeb2,.65);
+  const rock=addMesh(new THREE.DodecahedronGeometry(.95,1),oreMat,0,.65,0,group);rock.scale.set(1.15,.9,1.25);
+  for(let i=0;i<5;i++){const v=addMesh(new THREE.DodecahedronGeometry(.18,0),vein,Math.cos(i*1.25)*.55,.55+(i%2)*.42,Math.sin(i*1.25)*.55,group);v.scale.set(1,.55,1)}
+  group.position.y=SEA_FLOOR+.15;
+ }else if(type==="banana"){
+  // 房状のバナナ：湾曲した黄色い実を3本並べる
+  for(let b=0;b<3;b++){
+   const curve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3((b-1)*.16,.62,0),
+    new THREE.Vector3((b-1)*.16+.18,.43,.02),
+    new THREE.Vector3((b-1)*.16+.22,.19,.04),
+    new THREE.Vector3((b-1)*.16+.08,.08,.06)
+   ]);
+   const fruit=new THREE.Mesh(new THREE.TubeGeometry(curve,10,.075,7,false),M.banana);
+   group.add(fruit);
+   addMesh(new THREE.ConeGeometry(.045,.13,5),M.trunk,(b-1)*.16,.67,0,group);
+  }
+  addMesh(new THREE.CylinderGeometry(.035,.045,.16,5),M.leaf,0,.69,0,group);
+ }else{
+  for(let i=0;i<4;i++)addMesh(new THREE.SphereGeometry(.18,7,6),M.berry,Math.cos(i*1.57)*.2,.3+Math.sin(i*1.57)*.12,Math.sin(i*1.57)*.2,group);
+ }
+ const hp=type==="tree"?12:type==="giantTree"?60:type==="boulder"?24:type==="ironOre"?120:1;const data={id,type,x,z,group,active:true,respawnAt:0,hp,maxHp:hp,shake:0,shakePower:0};resourceData[id]=data;resourceMeshes.push(data);if(type==="tree"||type==="giantTree"||type==="rock"||type==="boulder"||type==="ironOre")worldObstacles.push({x,z,y:group.position.y,radius:type==="tree"?.62:type==="giantTree"?1.48:type==="boulder"?1.05:type==="ironOre"?.82:.29,height:type==="tree"?5.8:type==="giantTree"?11:type==="boulder"?2.25:type==="ironOre"?1.45:.42,type,id});
+}
+function addCow(x,z){
+ const g=new THREE.Group();const white=mat(0xe8e1cf),patch=mat(0x55463d),horn=mat(0xd6c6a6),hoof=mat(0x40362f);
+ addMesh(new THREE.BoxGeometry(1.25,.78,.72),white,0,.9,0,g);addMesh(new THREE.BoxGeometry(.52,.5,.48),white,0,1.42,.48,g);
+ for(const [x0,z0] of [[-.35,-.23],[.35,-.23],[-.35,.23],[.35,.23]]){addMesh(new THREE.CylinderGeometry(.075,.09,.62,5),hoof,x0,.31,z0,g)}
+ addMesh(new THREE.BoxGeometry(.42,.38,.12),patch,-.25,1.15,.38,g);addMesh(new THREE.BoxGeometry(.25,.28,.1),patch,.25,.78,-.37,g);
+ for(const side of [-1,1]){addMesh(new THREE.ConeGeometry(.09,.28,5),horn,side*.22,1.78,.48,g);addMesh(new THREE.SphereGeometry(.09,6,5),white,side*.35,1.45,.48,g)}
+ world.add(g);g.position.set(x,heightAt(x,z),z);cows.push({id:'cow_'+Math.random().toString(36).slice(2),group:g,hp:30,maxHp:30,attackAt:0,angryUntil:0,homeX:x,homeZ:z,hitFlash:0});
+}
+function addWildBoar(x,z){
+ const g=new THREE.Group(),fur=mat(0x76513b),dark=mat(0x3b2921),snout=mat(0x9b7560);
+ addMesh(new THREE.SphereGeometry(.58,8,7),fur,0,.72,0,g);addMesh(new THREE.SphereGeometry(.34,7,6),fur,0,.82,.48,g);addMesh(new THREE.SphereGeometry(.23,7,6),snout,0,.68,.72,g);
+ for(const side of [-1,1]){addMesh(new THREE.ConeGeometry(.12,.28,5),dark,side*.25,1.12,.25,g);addMesh(new THREE.CylinderGeometry(.07,.08,.38,5),dark,side*.32,.25,.12,g)}
+ world.add(g);g.position.set(x,heightAt(x,z),z);wildAnimals.push({group:g,hp:24,maxHp:24,homeX:x,homeZ:z,angryUntil:0,attackAt:0,hitFlash:0});
+}
+function addCaveOre(x,y,z,id,type,localX,localY,localZ){
+ const g=new THREE.Group(),rockMat=mat(0x4a514d),colors={ironOre:0x9eabb0,coalOre:0x252b2b,copperOre:0xc87942,goldOre:0xe7c64d};
+ const oreMat=mat(colors[type]||0x8da2a4,.55);oreMat.emissive=new THREE.Color(colors[type]||0x8da2a4);oreMat.emissiveIntensity=.12;
+ addMesh(new THREE.DodecahedronGeometry(.62,1),rockMat,0,0,0,g);const hitSphere=new THREE.Mesh(new THREE.SphereGeometry(1.02,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));g.add(hitSphere);
+ for(let i=0;i<5;i++){const v=addMesh(new THREE.DodecahedronGeometry(.16+(i%2)*.07,0),oreMat,Math.cos(i*1.25)*.38,Math.sin(i*1.9)*.31,Math.sin(i*1.25)*.38,g);v.rotation.set(i*.3,i*.6,0)}
+ world.add(g);g.position.set(x+localX,y-13+localY,z+12+localZ);g.scale.setScalar(1.22);
+ const hp={ironOre:55,coalOre:35,copperOre:48,goldOre:85}[type];const data={id:`${id}_${type}_${String(localX).replace(".","_")}_${String(localZ).replace(".","_")}`,type,x:g.position.x,z:g.position.z,group:g,active:true,respawnAt:0,hp,maxHp:hp,shake:0,shakePower:0};resourceData[data.id]=data;resourceMeshes.push(data);worldObstacles.push({x:data.x,z:data.z,y:data.group.position.y-.62,radius:.58,height:1.25,type:"caveOre",id:data.id});
+}
+function addCave(x,z,id){
+ const y=heightAt(x,z),g=new THREE.Group(),stone=mat(0x59635a),dark=mat(0x101914),edge=mat(0x879087);
+ // 地上入口は非表示。シャベルで掘り当てた時だけ姿を現す。
+ world.add(g);g.position.set(x,y,z);g.visible=false;
+ const caveRecord={id,x,z,y,group:g,insideX:x,insideZ:z+4,exitZ:z+1.8,discovered:false};caveEntrances.push(caveRecord);const clue=new THREE.Group();world.add(clue);clue.position.set(x,y+.025,z);for(let n=0;n<7;n++){const a=n/7*Math.PI*2,r=rand(1.35,2.05),rock=addMesh(new THREE.DodecahedronGeometry(rand(.16,.28),0),mat(0x6e7165),Math.cos(a)*r,.05,Math.sin(a)*r,clue);rock.scale.y=.42;}
+ caveRecord.reveal=()=>{if(caveRecord.discovered)return;caveRecord.discovered=true;g.visible=true;addMesh(new THREE.ConeGeometry(2.2,3.6,7),stone,0,1.65,0,g);addMesh(new THREE.BoxGeometry(2.25,1.8,.55),dark,0,.9,1.12,g);addMesh(new THREE.BoxGeometry(2.5,.25,.7),edge,0,1.85,1.08,g);for(const side of [-1,1])addMesh(new THREE.DodecahedronGeometry(.9,1),stone,side*1.45,.45,.75,g);toast('洞窟の入口を発見！近づいて入ろう');};
+ // 広い地下洞窟。入口側は中央を空け、左右に岩壁を配置する。
+ const room=new THREE.Group();world.add(room);room.position.set(x,y-13,z+12);
+ const floorMat=mat(0x424b45),wallMat=mat(0x4c554e),ceilingMat=mat(0x242e29);
+ const caveFloorGeo=new THREE.PlaneGeometry(19,25,24,30);caveFloorGeo.rotateX(-Math.PI/2);const caveFloor=new THREE.Mesh(caveFloorGeo,floorMat);room.add(caveFloor);caveFloorMeshes.push({id,mesh:caveFloor});
+ // 左右の壁と奥の壁
+ addMesh(new THREE.BoxGeometry(.65,5,25),wallMat,-9.5,2.5,0,room);
+ addMesh(new THREE.BoxGeometry(.65,5,25),wallMat,9.5,2.5,0,room);
+ addMesh(new THREE.BoxGeometry(19,5,.65),wallMat,0,2.5,12.3,room);
+ // 入口の左右に短い壁を置き、中央を出口として開ける
+ addMesh(new THREE.BoxGeometry(6.5,4,.65),wallMat,-6.25,2,-12.3,room);
+ addMesh(new THREE.BoxGeometry(6.5,4,.65),wallMat,6.25,2,-12.3,room);
+ addMesh(new THREE.BoxGeometry(19,.5,25),ceilingMat,0,5,0,room);
+ // 天井の鍾乳石と岩柱
+ for(let n=0;n<9;n++){const xx=rand(-8.2,8.2),zz=rand(-10.5,10.5),h=rand(.7,2.1);const stal=addMesh(new THREE.ConeGeometry(rand(.25,.55),h,5),wallMat,xx,4.75-h/2,zz,room);stal.rotation.x=Math.PI}
+ for(const [xx,zz] of [[-5,-5],[5,-3],[-4,6],[5,7]]){const pillar=addMesh(new THREE.DodecahedronGeometry(.8,1),wallMat,xx,1.25,zz,room);pillar.scale.set(.9,1.8,.9)}
+ const glow=new THREE.PointLight(0x8fc7a1,1.9,25);glow.position.set(0,2.5,0);room.add(glow);
+ const warm=new THREE.PointLight(0xd58b54,.8,14);warm.position.set(-6,2,7);room.add(warm);
+ // 洞窟限定の採集可能な発光結晶。近づいてアクションを短押しすると採集できる。
+ const crystalSpots=[[-6,-7],[-3,-1],[4,-8],[7,1],[-6,8],[2,9],[6,7]];
+ for(let n=0;n<crystalSpots.length;n++){
+  const [cx,cz]=crystalSpots[n],cg=new THREE.Group();
+  const crystalMat=mat(n%2?0x55b9b0:0x8e9ee8);crystalMat.emissive=new THREE.Color(n%2?0x164b48:0x252d62);crystalMat.emissiveIntensity=.8;
+  for(let k=0;k<3;k++){const shard=addMesh(new THREE.ConeGeometry(.22+k*.035,.85+k*.22,5),crystalMat,(k-1)*.24,.48+k*.07,0,cg);shard.rotation.z=(k-1)*.16}
+  world.add(cg);cg.position.set(x+cx,y-12.58,z+12+cz);
+  const data={id:`${id}_crystal_${n}`,type:'caveCrystal',x:x+cx,z:z+12+cz,group:cg,active:true,respawnAt:0,hp:1,maxHp:1,shake:0,shakePower:0};resourceData[data.id]=data;resourceMeshes.push(data);
+ }
+ // 洞窟の壁面に鉱脈を埋め込む。壁の表面から少し突き出し、ツルハシで採掘できる。
+ addCaveOre(x,y,z,id,"ironOre",-7.8,1.25,-7);addCaveOre(x,y,z,id,"ironOre",7.8,1.1,5);
+ addCaveOre(x,y,z,id,"coalOre",-7.8,1.0,1);addCaveOre(x,y,z,id,"coalOre",7.8,1.0,-8);
+ addCaveOre(x,y,z,id,"copperOre",-5.8,.95,9.8);addCaveOre(x,y,z,id,"goldOre",7.8,2.1,9.8);
+ caveEntrances[caveEntrances.length-1].room=room;refreshCaveFloors();
+}
+function nearestCave(){let best=null,d=3.2;for(const c of caveEntrances){if(!c.discovered)continue;const n=Math.hypot(player.x-c.x,player.z-(c.z+1.5));if(n<d){d=n;best=c}}return best}
+function enterOrExitCave(){if(!caveMode){const c=nearestCave();if(!c)return false;currentCave=c;caveMode=true;climbingTree=null;climbing=false;treeTopSupport=null;player.x=c.insideX;player.z=c.insideZ;player.y=c.y-13+.25;player.vy=0;return true;}const c=currentCave;if(!c)return false;if(Math.hypot(player.x-c.x,player.z-c.exitZ)<1.45){caveMode=false;climbingTree=null;climbing=false;player.x=c.x;player.z=c.z-2.8;player.y=heightAt(player.x,player.z);player.vy=0;currentCave=null;return true;}return false;}
+function nearestCow(){let best=null,d=5;for(const c of cows){if(c.hp<=0)continue;const n=Math.hypot(c.group.position.x-player.x,c.group.position.z-player.z);if(n<d){d=n;best=c}}return best}
+function damageWildAnimal(a,charge=0){if(!a||a.hp<=0)return;const dmg=(heldTool==='axe'?7:4)+Math.floor(charge*8);a.hp=Math.max(0,a.hp-dmg);a.angryUntil=performance.now()+6500;if(a.hp<=0){spawnDrop('meat',2,a.group.position.x,a.group.position.z);spawnDrop('hide',1,a.group.position.x+.4,a.group.position.z+.3);a.group.visible=false}else toast('イノシシが反撃態勢に入った');}
+function updateWildAnimals(dt,now){if(caveMode)return;for(const a of wildAnimals){if(a.hp<=0)continue;const x=a.group.position.x,z=a.group.position.z,d=Math.hypot(player.x-x,player.z-z);if(now<a.angryUntil&&d>1.25){const dx=(player.x-x)/(d||1),dz=(player.z-z)/(d||1);a.group.position.x+=dx*2.1*dt;a.group.position.z+=dz*2.1*dt;a.group.position.y=heightAt(a.group.position.x,a.group.position.z);a.group.rotation.y=Math.atan2(dx,dz)}else if(now>=a.angryUntil&&d>6){const dx=a.homeX-x,dz=a.homeZ-z,l=Math.hypot(dx,dz);if(l>.5){a.group.position.x+=dx/l*.55*dt;a.group.position.z+=dz/l*.55*dt;a.group.position.y=heightAt(a.group.position.x,a.group.position.z)}}if(now<a.angryUntil&&d<1.35&&now>a.attackAt){a.attackAt=now+1500;hp=Math.max(0,hp-7);updateUI()}}}
+function damageCow(c,charge=0){if(!c||c.hp<=0)return;const dmg=(heldTool==='axe'?6:3)+Math.floor(charge*7);c.hp=Math.max(0,c.hp-dmg);c.angryUntil=performance.now()+7000;c.hitFlash=.18;if(c.hp<=0){spawnDrop('meat',2,c.group.position.x,c.group.position.z);spawnDrop('hide',2,c.group.position.x+.55,c.group.position.z+.35);toast('牛が倒れた！ 生肉と皮を落とした');c.group.visible=false}else toast(`牛に${dmg}ダメージ。怒っている！`)}
+function updateCows(dt,now){for(const c of cows){if(c.hp<=0)continue;const x=c.group.position.x,z=c.group.position.z,d=Math.hypot(player.x-x,player.z-z);if(now<c.angryUntil&&d>1.25){const dx=(player.x-x)/(d||1),dz=(player.z-z)/(d||1);c.group.position.x+=dx*1.8*dt;c.group.position.z+=dz*1.8*dt;c.group.position.y=heightAt(c.group.position.x,c.group.position.z);c.group.rotation.y=Math.atan2(dx,dz)}else if(now>=c.angryUntil&&d>7){const dx=c.homeX-x,dz=c.homeZ-z,l=Math.hypot(dx,dz);if(l>.5){c.group.position.x+=dx/l*.45*dt;c.group.position.z+=dz/l*.45*dt;c.group.position.y=heightAt(c.group.position.x,c.group.position.z)}}if(now<c.angryUntil&&d<1.45&&now>c.attackAt){c.attackAt=now+1300;const armorCount=Object.values(equippedArmor).filter(Boolean).length,hit=Math.max(2,8-armorCount*2);hp=Math.max(0,hp-hit);toast(`牛の反撃！ HP -${hit}`);updateUI()}}}
+
+function resourceLabel(t){return {tree:"木",giantTree:"巨木",rock:"小石",boulder:"大きな岩",banana:"バナナ",berry:"ベリー",caveCrystal:"洞窟結晶",ironOre:"鉄鉱石",coalOre:"石炭鉱石",copperOre:"銅鉱石",goldOre:"金鉱石"}[t]||t}
+function nearestResource(){let best=null,dist=3.4;for(const r of resourceMeshes){if(!r.active)continue;let d=Math.hypot(r.x-player.x,r.z-player.z);if(d<dist){dist=d;best=r}}return best}
+function nearestAttackable(){let best=null,dist=3.8;for(const r of resourceMeshes){if(!r.active||(r.type!=="tree"&&r.type!=="giantTree"&&r.type!=="boulder"&&r.type!=="ironOre"&&r.type!=="coalOre"&&r.type!=="copperOre"&&r.type!=="goldOre"))continue;const d=Math.hypot(r.x-player.x,r.z-player.z);if(d<dist){dist=d;best=r}}return best}
+function collect(){
+ const r=nearestResource();
+ if(!r){toast("近くに採集できるものがない");return}
+ if(r.type==="tree"||r.type==="giantTree"||r.type==="boulder"||r.type==="ironOre"){toast(r.type==="boulder"?"大きな岩はツルハシが必要です":"斧でチャージ攻撃してね");return}
+ const award={rock:["stone",1],banana:["banana",1],berry:["berry",2],caveCrystal:["caveCrystal",1]}[r.type];
+ if(r.type==="caveCrystal"&&!caveMode){toast("洞窟の中で採集できます");return}inventory[award[0]]+=award[1];r.active=false;r.group.visible=false;r.respawnAt=Date.now()+45000;
+ if(online&&roomCode){set(ref(db,`rooms/${roomCode}/resources/${r.id}`),{active:false,respawnAt:r.respawnAt,hp:0}).catch(()=>{})}
+ updateUI();saveLocal();toast(`${resourceLabel(r.type)}を採集 +${award[1]}`)
+}
+function attackTree(r,charge=0){
+ if(!r||!r.active)return;
+ if(r.type==="giantTree"&&heldTool!=="axe"){toast("巨木を倒すには斧が必要です");return}
+ const now=performance.now();if(now-lastAttack<260)return;lastAttack=now;
+ const power=THREE.MathUtils.clamp(charge,0,1);
+ const base=1+Math.floor(power*7);const damage=base*(heldTool==="axe"?2:1);
+ r.hp=Math.max(0,r.hp-damage);r.shake=.42;r.shakePower=.12+.12*power;punchAnim=1;
+ if(online&&roomCode){set(ref(db,`rooms/${roomCode}/resources/${r.id}`),{active:r.hp>0,respawnAt:r.hp>0?0:Date.now()+60000,hp:r.hp}).catch(()=>{})}
+ updateTreeHp(r);
+ if(r.hp<=0){const woodGain=r.type==="giantTree"?24:4;inventory.wood+=woodGain;r.active=false;r.group.visible=false;r.respawnAt=Date.now()+60000;if(climbingTree===r)climbingTree=null;if(treeTopSupport===r)treeTopSupport=null;currentTargetTree=null;$('treehp').style.display='none';updateUI();saveLocal();toast(`${r.type==="giantTree"?"巨木":"木"}を倒した！ 木材 +${woodGain}（威力 ${damage}）`)}
+ else{toast(`${craftedTool.axe?'斧':'パンチ'}！ ${damage}ダメージ　木のHP ${r.hp}/${r.maxHp}`)}
+}
+function beginCharge(){
+ if(charging)return;charging=true;chargeStarted=performance.now();chargeValue=0;
+ $("chargeRing").style.display='block';$("chargeText").style.display='block';
+}
+function hideCharge(){$("chargeRing").style.display='none';$("chargeText").style.display='none'}
+function getAimedTarget(){
+ aimRaycaster.setFromCamera(new THREE.Vector2(0,0),camera);aimRaycaster.far=5.2;
+ const hits=aimRaycaster.intersectObject(world,true);
+ if(!hits.length)return null;
+ let obj=hits[0].object;
+ while(obj&&obj.parent!==world)obj=obj.parent;
+ if(!obj)return null;
+ for(const r of resourceMeshes)if(r.group===obj&&r.active&&(r.type==="tree"||r.type==="giantTree"||r.type==="boulder"||r.type==="ironOre"||r.type==="coalOre"||r.type==="copperOre"||r.type==="goldOre"))return {type:"resource",resource:r};
+ for(const c of cows)if(c.group===obj&&c.hp>0)return {type:"cow",cow:c};for(const a of wildAnimals)if(a.group===obj&&a.hp>0)return {type:"wild",animal:a};
+ for(const [id,g] of Object.entries(buildings))if(g===obj&&id!=="preview")return {type:"building",id,group:g};
+ return null;
+}
+function terraformAhead(){
+ const x=player.x-Math.sin(player.yaw)*3.0,z=player.z-Math.cos(player.yaw)*3.0;
+ if(caveMode){
+  if(!currentCave){toast("洞窟の位置を確認できません");return}
+  const lx=x-currentCave.x,lz=z-(currentCave.z+12);
+  if(Math.abs(lx)>8.8||Math.abs(lz)>11.8){toast("洞窟の床を向いて掘ってください");return}
+  if(terrainFillMode===2){const delta=-caveFloorDeltaAt(currentCave.id,lx,lz);if(Math.abs(delta)<.12){toast("ここはほぼ平らです");return}applyCaveFloorEdit(currentCave.id,lx,lz,delta,7.5);toast("洞窟の床を広く平坦化した");}
+  else if(terrainFillMode===1){if(inventory.dirt<2){toast("盛土には土が2個必要です");return}inventory.dirt-=2;applyCaveFloorEdit(currentCave.id,lx,lz,.9,3.8);toast("洞窟の床に土を盛った");}
+  else{applyCaveFloorEdit(currentCave.id,lx,lz,-.72,3.2);inventory.dirt=(inventory.dirt||0)+2;toast("洞窟の床を掘った！ 土 +2");}
+  updateUI();renderBagItems();saveLocal();return;
+ }
+ if(terrainFillMode===0){let hidden=null,dist=4.4;for(const c of caveEntrances){if(c.discovered)continue;const d=Math.hypot(x-c.x,z-c.z);if(d<dist){hidden=c;dist=d}}if(hidden){hidden.reveal();inventory.dirt=(inventory.dirt||0)+2;updateUI();renderBagItems();saveLocal();return}}
+ if(terrainFillMode===2){const target=heightAt(player.x,player.z),current=heightAt(x,z),delta=target-current;if(Math.abs(delta)<.12){toast("ここはほぼ平らです");return}applyTerrainEdit(x,z,delta,10.5);toast("広範囲を平坦化した");}
+ else if(terrainFillMode===1){if(inventory.dirt<2){toast("盛土には土が2個必要です");return}inventory.dirt-=2;applyTerrainEdit(x,z,1.35,5.5);toast("土を盛った！地面が高くなった");}
+ else{applyTerrainEdit(x,z,-.95,5.0);inventory.dirt=(inventory.dirt||0)+2;toast("地面を掘った！ 土 +2");}
+ updateUI();renderBagItems();saveLocal();
+}
+function releaseCharge(){
+ if(!charging)return;charging=false;
+ const power=chargeValue;chargeValue=0;hideCharge();
+ const target=getAimedTarget();
+ if(!target){if(heldTool==="shovel"){terraformAhead();return}toast("攻撃が届くものが見えません");return}
+ if(target.type==="resource"){
+  if(target.resource.type==="tree"||target.resource.type==="giantTree")attackTree(target.resource,power);
+  else attackBoulder(target.resource,power);
+ }else if(target.type==="cow")damageCow(target.cow,power);else if(target.type==="wild")damageWildAnimal(target.animal,power);else damageBuilding(target,power);
+}
+function updateCharge(){if(!charging)return;chargeValue=THREE.MathUtils.clamp((performance.now()-chargeStarted)/1800,0,1);const deg=chargeValue*360;$("chargeRing").style.background=`conic-gradient(#ffd36d ${deg}deg, #ffffff30 ${deg}deg)`;$("chargeText").textContent=`チャージ ${Math.round(chargeValue*100)}%`;}
+function attackBoulder(r,charge=0){
+ if(!r||!r.active)return;
+ const ores=["ironOre","coalOre","copperOre","goldOre"],isOre=ores.includes(r.type);
+ if((isOre||r.type==="boulder")&&!['pickaxe','ironPickaxe'].includes(heldTool)){toast("採掘にはツルハシが必要です");return}
+ const now=performance.now();if(now-lastAttack<260)return;lastAttack=now;
+ const damage=heldTool==="ironPickaxe"?25+Math.floor(charge*15):6+Math.floor(charge*8);r.hp=Math.max(0,r.hp-damage);r.shake=.42;r.shakePower=.12+.12*charge;punchAnim=1;
+ if(r.hp<=0){
+  if(isOre){const qty={ironOre:3,coalOre:4,copperOre:3,goldOre:2}[r.type];inventory[r.type]=(inventory[r.type]||0)+qty;toast(`${resourceLabel(r.type)}を採掘！ +${qty}`)}
+  else{inventory.stone+=14;toast("大きな岩を採掘！ 石 +14")}
+  r.active=false;r.group.visible=false;r.respawnAt=Date.now()+180000;updateUI();renderBagItems();saveLocal();saveOnline();
+ }else toast(`採掘ダメージ ${damage}　耐久 ${r.hp}/${r.maxHp}`);
+ if(online&&roomCode)set(ref(db,`rooms/${roomCode}/resources/${r.id}`),{active:r.hp>0,respawnAt:r.hp>0?0:r.respawnAt,hp:r.hp}).catch(()=>{})
+}
+function updateTreeHp(r){
+ const el=$('treehp');if(!r||!r.active||(r.type!=="tree"&&r.type!=="giantTree")){el.style.display='none';return}
+ const top=new THREE.Vector3(r.x,r.group.position.y+(r.type==="giantTree"?7.8:2.65),r.z).project(camera);
+ const sx=(top.x*.5+.5)*innerWidth,sy=(-top.y*.5+.5)*innerHeight;
+ if(top.z<0||sx<0||sx>innerWidth||sy<0||sy>innerHeight){el.style.display='none';return}
+ el.style.display='block';el.style.left=sx+'px';el.style.top=sy+'px';
+ $('treehpbar').firstElementChild.style.width=(r.hp/r.maxHp*100)+'%';$('treehptext').textContent=`${r.hp} / ${r.maxHp}`;
+}
+function updateResources(dt=0){updateFarmPlots();updateCows(dt,performance.now());updateWildAnimals(dt,performance.now());if(cookBusy&&performance.now()>=cookTimer){cookBusy=false;inventory.stone=Math.max(0,inventory.stone);cookSlots.output=(cookSlots.output||0)+1;$('cookstatus').textContent='完成！完成品スロットをタップして回収できます。';updateCookUI();updateUI();renderBagItems();renderHotbar();saveLocal();saveOnline();toast('焼き肉が完成！ +1')}for(const d of worldDrops){d.group.position.y=heightAt(d.group.position.x,d.group.position.z)+.35+Math.sin((performance.now()-d.born)*.003)*.07;d.group.rotation.y+=dt*.7}for(const r of resourceMeshes){
+ if(r.shake>0){r.shake=Math.max(0,r.shake-dt);const k=r.shake/.32;r.group.rotation.z=Math.sin((.32-r.shake)*55)*r.shakePower*k;r.group.rotation.x=Math.cos((.32-r.shake)*43)*r.shakePower*.55*k;if(r.shake===0){r.group.rotation.set(0,0,0)}}
+ if(!r.active&&Date.now()>=r.respawnAt){r.active=true;r.hp=r.maxHp;r.group.visible=true;if(online&&roomCode)set(ref(db,`rooms/${roomCode}/resources/${r.id}`),{active:true,respawnAt:0,hp:r.maxHp}).catch(()=>{})}
+ }}
+
+function makeRemoteMonkey(){
+ const g=new THREE.Group();
+ const body=addMesh(new THREE.SphereGeometry(.42,9,7),M.monkey,0,1.05,0,g);
+ addMesh(new THREE.SphereGeometry(.48,9,7),M.monkey,0,1.85,0,g);
+ addMesh(new THREE.SphereGeometry(.31,9,7),M.face,0,1.77,.35,g);
+ for(const s of [-1,1]){addMesh(new THREE.SphereGeometry(.09,7,6),M.dark,s*.16,1.88,.62,g);addMesh(new THREE.SphereGeometry(.13,7,6),M.face,s*.49,1.9,0,g)}
+ scene.add(g);return g;
+}
+function updateRemotePlayers(data){
+ const keep=new Set();
+ for(const [uid,v] of Object.entries(data||{})){if(uid===playerId)continue;keep.add(uid);if(!remotePlayers[uid])remotePlayers[uid]=makeRemoteMonkey();const g=remotePlayers[uid];g.position.set(v.x||0,v.y||0,v.z||0);g.rotation.y=v.yaw||0}
+ for(const uid of Object.keys(remotePlayers)){if(!keep.has(uid)){scene.remove(remotePlayers[uid]);delete remotePlayers[uid]}}
+}
+
+function updateUI(){
+ $("hp").textContent=Math.round(hp);$("hunger").textContent=Math.round(hunger);$("stamina").textContent=Math.round(stamina);
+ $("hpbar").style.width=hp+"%";$("foodfill").style.width=hunger+"%";$("stamfill").style.width=stamina+"%";
+ for(const k of ["wood","stone","banana","berry"])$(k).textContent=inventory[k];
+ $("roommini").textContent=online?`ROOM ${roomCode} · ${Object.keys(remotePlayers).length+1}/4`:"オフライン";
+}
+function saveLocal(){localStorage.setItem("monkeySurvivalSave",JSON.stringify({caveFloorEdits,savedBuildings:Object.entries(buildings).filter(([id,g])=>id!=="preview"&&g.userData.building).map(([id,g])=>g.userData.building),terrainEdits,seed,player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch},inventory,buildingItems,hp,hunger,stamina,craftedTool,heldTool,hotbar,cookSlots,equippedArmor,oxygen}))}
+function loadLocal(){loadingSave=true;try{let s=JSON.parse(localStorage.getItem("monkeySurvivalSave")||"{}");if(Number.isFinite(s.seed))seed=s.seed;if(Array.isArray(s.terrainEdits))terrainEdits=s.terrainEdits;if(Array.isArray(s.caveFloorEdits))caveFloorEdits=s.caveFloorEdits;if(Array.isArray(s.savedBuildings))savedBuildings=s.savedBuildings;if(s.player)Object.assign(player,s.player);if(s.inventory)inventory={...inventory,...s.inventory};if(s.buildingItems)buildingItems={...buildingItems,...s.buildingItems};if(s.craftedTool)craftedTool={...craftedTool,...s.craftedTool};if(Array.isArray(s.hotbar))hotbar=s.hotbar.slice(0,5);if(s.cookSlots)cookSlots={...cookSlots,...s.cookSlots};if(s.equippedArmor)equippedArmor={...equippedArmor,...s.equippedArmor};oxygen=s.oxygen??100;hp=s.hp??100;hunger=s.hunger??100;stamina=s.stamina??100;heldTool=s.heldTool&&craftedTool[s.heldTool]?s.heldTool:null}catch{}if(heldTool)equipTool(heldTool);else equipTool(null);loadingSave=false;updateUI();renderBagItems();updateArmorUI()}
+async function saveOnline(){if(!online||!db||!playerId)return;await set(ref(db,`players/${playerId}/save`),{inventory,buildingItems,hp,hunger,stamina,craftedTool,heldTool,hotbar,cookSlots,equippedArmor,oxygen,terrainEdits,caveFloorEdits,updatedAt:Date.now()}).catch(()=>{})}
+async function loadOnline(){if(!online||!db||!playerId)return;let s=await get(ref(db,`players/${playerId}/save`));if(s.exists()){let v=s.val();inventory={...inventory,...(v.inventory||{})};craftedTool={...craftedTool,...(v.craftedTool||{})};buildingItems={...buildingItems,...(v.buildingItems||{})};hp=v.hp??100;hunger=v.hunger??100;stamina=v.stamina??100;heldTool=v.heldTool&&craftedTool[v.heldTool]?v.heldTool:null;if(Array.isArray(v.hotbar))hotbar=v.hotbar.slice(0,5);if(v.cookSlots)cookSlots={...cookSlots,...v.cookSlots};if(v.equippedArmor)equippedArmor={...equippedArmor,...v.equippedArmor};oxygen=v.oxygen??100;if(Array.isArray(v.terrainEdits))terrainEdits=v.terrainEdits;if(Array.isArray(v.caveFloorEdits))caveFloorEdits=v.caveFloorEdits;if(heldTool)equipTool(heldTool);else equipTool(null);updateUI();renderBagItems()}}
+
+const recipes={
+ fire:{name:"焚き火",icon:"🔥",cost:{wood:5,stone:3},place:true,station:"bench",description:"夜を照らす小さな焚き火。"},
+ bench:{name:"作業台",icon:"🛠️",cost:{wood:8},place:true,station:false,description:"道具や建築パーツを作るための作業台。"},
+ axe:{name:"木の斧",icon:"🪓",cost:{wood:5,stone:3},place:false,station:"bench",description:"木を効率よく切れる道具。"},
+ pickaxe:{name:"石のツルハシ",icon:"⛏️",cost:{wood:4,stone:6},place:false,station:"bench",description:"岩や鉱石を採掘できる。"},
+ shovel:{name:"シャベル",icon:"🪏",cost:{wood:3,stone:3},place:false,station:"bench",description:"地面を掘って土を集めたり、土を盛って整地できる。"},
+ seeds:{name:"作物の種袋",icon:"🌱",cost:{berry:3},place:false,station:"bench",description:"ベリーを加工して畑に植える種を4個作る。"},
+ farmPlot:{name:"畑",icon:"🌾",cost:{wood:5,stone:3},place:true,station:"bench",description:"種を植えて時間をかけて作物を育てられる。"},
+ wall:{name:"木の壁",icon:"🪵",cost:{wood:4},place:true,station:"bench",description:"床の端に沿って設置できる壁。"},
+ floor:{name:"木の床",icon:"🟫",cost:{wood:4},place:true,station:"bench",description:"2m四方の床。グリッドに吸着する。"},
+ roof:{name:"木の屋根",icon:"🏠",cost:{wood:5},place:true,station:"bench",description:"床の上に設置する屋根。"},
+ door:{name:"木のドア",icon:"🚪",cost:{wood:5},place:true,station:"bench",description:"壁の端に合わせて設置するドア。"},
+ furnace:{name:"石のかまど",icon:"🔥",cost:{wood:8,stone:12},place:true,station:"bench",description:"木材と石を使う調理設備。"},
+ chest:{name:"チェスト",icon:"📦",cost:{wood:12,stone:2},place:true,station:"bench",description:"アイテムを保管できる収納箱。"},
+ forge:{name:"鍛冶台",icon:"⚒️",cost:{wood:10,stone:18},place:true,station:"bench",description:"鉄製ツールを作るための設備。"},
+ raft:{name:"いかだ",icon:"🛶",cost:{wood:24,stone:4},place:true,station:"bench",description:"海に設置して乗り、海を移動できる。"},
+ leatherHelmet:{name:"革の帽子",icon:"🪖",cost:{hide:3},armor:"head",station:"bench",description:"皮を使った頭防具。バッグから装備できます。"},
+ leatherVest:{name:"革の胴当て",icon:"🦺",cost:{hide:5},armor:"body",station:"bench",description:"皮を使った胴防具。バッグから装備できます。"},
+ leatherGloves:{name:"革の手袋",icon:"🧤",cost:{hide:3},armor:"hands",station:"bench",description:"皮を使った手防具。バッグから装備できます。"},
+ leatherBoots:{name:"革のブーツ",icon:"🥾",cost:{hide:4},armor:"feet",station:"bench",description:"皮を使った足防具。バッグから装備できます。"},
+ ironPickaxe:{name:"鉄のツルハシ",icon:"⛏️",cost:{ironOre:8,wood:4},place:false,station:"forge",description:"硬い鉄鉱脈を効率よく採掘できる。"},
+ coal:{name:"精製石炭",icon:"⚫",cost:{coalOre:2},place:false,station:"forge",description:"鉱石を加工して燃料用の石炭を2個作る。",outputItem:"coal",outputQty:2},
+ copperIngot:{name:"銅インゴット",icon:"🟠",cost:{copperOre:2,coal:1},place:false,station:"forge",description:"銅鉱石を精錬した金属素材。",outputItem:"copperIngot",outputQty:1},
+ goldIngot:{name:"金インゴット",icon:"🟡",cost:{goldOre:2,coal:1},place:false,station:"forge",description:"金鉱石を精錬した貴重な金属素材。",outputItem:"goldIngot",outputQty:1},
+ lantern:{name:"鉱山ランタン",icon:"🏮",cost:{copperIngot:2,caveCrystal:1,wood:2},place:true,station:"forge",description:"拠点や洞窟を照らす設置式ランタン。"}
+};
+let craftingAtBench=false;
+function renderCraftList(){
+ const list=$("craftlist");if(!list)return;
+ const allowed=craftingAtForge?Object.keys(recipes).filter(k=>recipes[k].station==="forge"):craftingAtBench?Object.keys(recipes).filter(k=>recipes[k].station==="bench"): ["bench"];
+ list.innerHTML=allowed.map(key=>{const r=recipes[key];const enough=Object.entries(r.cost).every(([k,v])=>(inventory[k]||0)>=v);const owned=(key==="axe"&&craftedTool.axe)||(key==="pickaxe"&&craftedTool.pickaxe)||(key==="ironPickaxe"&&craftedTool.ironPickaxe)||(key==="shovel"&&craftedTool.shovel);const cost=Object.entries(r.cost).map(([k,v])=>`<span class="costitem">${({wood:"🪵",stone:"🪨",hide:"🦬",ironOre:"⛓️",berry:"🍓",coalOre:"⚫",copperOre:"🟠",goldOre:"🟡",copperIngot:"🟠",goldIngot:"🟡",caveCrystal:"💎"})[k]||""} ${v}個</span>`).join("");return `<div class="craftcard"><div class="crafticon">${r.icon}</div><div class="craftname">${r.name}</div><div class="sub">${r.description}</div><div class="costs">${cost}</div><button data-craft="${key}" ${(!enough||owned)?"disabled":""}>${owned?"作成済み":!enough?"素材不足":"作成する"}</button></div>`}).join("");
+ list.querySelectorAll("[data-craft]").forEach(btn=>btn.addEventListener("click",()=>{btn.style.transform="scale(.93)";setTimeout(()=>btn.style.transform="",100);craft(btn.dataset.craft)}));
+}
+function craft(kind){
+ const recipe=recipes[kind];if(!recipe)return;
+ if(recipe.station==="bench"&&!craftingAtBench){toast("作業台の近くで作ってね");return}
+ if(recipe.station==="forge"&&!craftingAtForge){toast("鍛冶台の近くで作ってね");return}
+ if((kind==="axe"&&craftedTool.axe)||(kind==="pickaxe"&&craftedTool.pickaxe)||(kind==="ironPickaxe"&&craftedTool.ironPickaxe)||(kind==="shovel"&&craftedTool.shovel)){toast("すでに持っています");return}
+ for(const [k,v] of Object.entries(recipe.cost))if((inventory[k]||0)<v){toast("素材が足りない");return}
+ for(const [k,v] of Object.entries(recipe.cost))inventory[k]-=v;
+ if(["axe","pickaxe","ironPickaxe","shovel"].includes(kind)){craftedTool[kind]=true;updateUI();renderBagItems();renderCraftList();saveLocal();saveOnline();toast(`${recipe.name}をバッグに追加した！`);return;}
+ if(recipe.outputItem){inventory[recipe.outputItem]=(inventory[recipe.outputItem]||0)+(recipe.outputQty||1);updateUI();renderBagItems();renderCraftList();saveLocal();saveOnline();toast(`${recipe.name}を加工した！`);return;}
+ if(kind==="seeds"){inventory.seeds=(inventory.seeds||0)+4;updateUI();renderBagItems();renderCraftList();saveLocal();saveOnline();toast("作物の種を4個作った！");return;}
+ if(recipe.armor){inventory[kind]=(inventory[kind]||0)+1;updateUI();renderBagItems();renderCraftList();saveLocal();saveOnline();toast(`${recipe.name}をバッグに追加した！`);return;}
+ buildingItems[kind]=(buildingItems[kind]||0)+1;
+ if(kind==="bench"||kind==="fire"||kind==="chest"||kind==="forge"){buildingItems[kind]--;$("inventory").style.display="none";placement={kind,rotation:0,ghost:null,fromBag:false};createPlacementGhost();$("placepanel").style.display="flex";toast(`${recipe.name}を配置しよう`)}
+ else{toast(`${recipe.name}をバッグに追加しました`);renderBagItems();renderCraftList()}
+ updateUI();saveLocal();saveOnline();
+}
+function equipTool(kind){
+ heldTool=kind||null;
+ if(axeModel)viewArm.remove(axeModel);if(pickaxeModel)viewArm.remove(pickaxeModel);if(shovelModel)viewArm.remove(shovelModel);axeModel=null;pickaxeModel=null;shovelModel=null;$("terrainMode").style.display=kind==="shovel"?"block":"none";if(kind==="shovel"){terrainFillMode=0;$("terrainMode").textContent="掘る";}
+ if(!kind)return;
+ const g=new THREE.Group();
+ const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.78,7),M.trunk);handle.rotation.z=-.28;g.add(handle);
+ if(kind==="axe"){
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.36,.27,.11),M.stone);blade.position.set(-.19,.25,0);g.add(blade);
+  const edge=new THREE.Mesh(new THREE.BoxGeometry(.08,.32,.13),M.stone);edge.position.set(-.35,.25,0);edge.rotation.z=-.18;g.add(edge);
+ }else if(kind==="shovel"){
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(.12,.32,.1),M.trunk);neck.position.set(0,-.05,0);g.add(neck);
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.36,.42,.09),mat(0x87999a,.65));blade.position.set(0,.28,0);blade.rotation.z=.12;g.add(blade);
+ }else{
+  const metalHead=kind==="ironPickaxe"?mat(0xb9c5c9,.45):M.stone;const socket=new THREE.Mesh(new THREE.BoxGeometry(.16,.20,.15),metalHead);socket.position.set(0,.31,0);g.add(socket);
+  const cross=new THREE.Mesh(new THREE.BoxGeometry(.72,.12,.13),metalHead);cross.position.set(0,.39,0);g.add(cross);
+  const left=new THREE.Mesh(new THREE.ConeGeometry(.085,.34,5),metalHead);left.rotation.z=Math.PI/2;left.position.set(-.49,.39,0);g.add(left);
+  const right=new THREE.Mesh(new THREE.ConeGeometry(.085,.34,5),metalHead);right.rotation.z=-Math.PI/2;right.position.set(.49,.39,0);g.add(right);
+ }
+ g.position.set(.48,-.42,-.78);g.rotation.z=-.35;g.rotation.x=-.12;viewArm.add(g);if(kind==="axe")axeModel=g;else if(kind==="shovel")shovelModel=g;else pickaxeModel=g;
+ if(!loadingSave){saveLocal();saveOnline()}
+}
+function spawnDrop(kind,qty=1,dropX=null,dropZ=null){
+ if(qty<=0)return;
+ const group=new THREE.Group();const colors={wood:0x9a7048,stone:0x92998c,banana:0xf3d04f,berry:0xc95772,meat:0xb86c62,hide:0x9b7959,ironOre:0x657d86,smeltedStone:0x647e83,axe:0x9a7048,pickaxe:0x92998c,fire:0xff9b35,bench:0x9a7048,wall:0x9a7048,floor:0x9a7048,roof:0x9a7048,door:0x9a7048};
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(.32,.32,.32),mat(colors[kind]||0xd9d1b7));group.add(mesh);
+ const x=dropX==null?player.x-Math.sin(player.yaw)*1.25:dropX,z=dropZ==null?player.z-Math.cos(player.yaw)*1.25:dropZ;group.position.set(x,heightAt(x,z)+.35,z);world.add(group);
+ worldDrops.push({id:"drop_"+Date.now()+"_"+Math.random(),kind,qty,group,born:performance.now()});
+}
+function nearestDrop(){let best=null,d=2.5;for(const item of worldDrops){const n=Math.hypot(item.group.position.x-player.x,item.group.position.z-player.z);if(n<d){d=n;best=item}}return best}
+function pickupDrop(){const d=nearestDrop();if(!d)return false;
+ if(d.kind in inventory)inventory[d.kind]+=d.qty;
+ else if(d.kind==="axe"||d.kind==="pickaxe"||d.kind==="ironPickaxe"||d.kind==="shovel")craftedTool[d.kind]=true;
+ else buildingItems[d.kind]=(buildingItems[d.kind]||0)+d.qty;
+ world.remove(d.group);worldDrops.splice(worldDrops.indexOf(d),1);updateUI();renderBagItems();saveLocal();saveOnline();toast(`${recipes[d.kind]?.name||({wood:"木材",stone:"石",banana:"バナナ",berry:"ベリー"}[d.kind]||d.kind)}を回収した`);return true;
+}
+function dropBagItem(kind){
+ if(kind in inventory){if(inventory[kind]<=0)return;inventory[kind]--;spawnDrop(kind,1)}
+ else if(kind==="axe"||kind==="pickaxe"||kind==="ironPickaxe"||kind==="shovel"){if(!craftedTool[kind])return;craftedTool[kind]=false;if(heldTool===kind)equipTool(null);spawnDrop(kind,1)}
+ else {if((buildingItems[kind]||0)<=0)return;buildingItems[kind]--;spawnDrop(kind,1)}
+ updateUI();renderBagItems();saveLocal();saveOnline();toast("アイテムを地面に置いた。近づけば回収できます");
+}
+function itemInfo(k){const data={wood:['🪵','木材'],stone:['🪨','石'],banana:['🍌','バナナ'],berry:['🍓','ベリー'],meat:['🥩','生肉'],cookedMeat:['🍖','焼き肉'],smeltedStone:['✨','焼き石'],hide:['🦬','皮'],ironOre:['⛓️','鉄鉱石'],caveCrystal:['💎','洞窟結晶'],leatherHelmet:['🪖','革の帽子'],leatherVest:['🦺','革の胴当て'],leatherGloves:['🧤','革の手袋'],leatherBoots:['🥾','革のブーツ'],axe:['🪓','木の斧'],pickaxe:['⛏️','石のツルハシ'],ironPickaxe:['⛏️','鉄のツルハシ'],shovel:['🪏','シャベル'],dirt:['🟫','土'],seeds:['🌱','作物の種'],coalOre:['⚫','石炭鉱石'],copperOre:['🟠','銅鉱石'],goldOre:['🟡','金鉱石'],coal:['⚫','石炭'],copperIngot:['🟠','銅インゴット'],goldIngot:['🟡','金インゴット'],farmPlot:['🌾','畑'],lantern:['🏮','鉱山ランタン'],fire:['🔥','焚き火'],bench:['🛠️','作業台'],wall:['🪵','木の壁'],floor:['🟫','木の床'],roof:['🏠','木の屋根'],door:['🚪','木のドア'],furnace:['🔥','かまど'],chest:['📦','チェスト'],forge:['⚒️','鍛冶台'],raft:['🛶','いかだ']};return data[k]||['❔',k]}
+function itemCount(k){if(['axe','pickaxe','ironPickaxe','shovel'].includes(k))return craftedTool[k]?1:0;if(k in inventory)return inventory[k]||0;return buildingItems[k]||0}
+function renderHotbar(){
+ document.querySelectorAll('[data-hotbar]').forEach(el=>{const i=Number(el.dataset.hotbar),k=hotbar[i];el.classList.toggle('active',i===selectedHotbar);if(!k||itemCount(k)<=0){el.innerHTML='';el.classList.remove('has-item');return}const info=itemInfo(k);el.classList.add('has-item');el.innerHTML=`<b>${info[0]}</b><small>${info[1]}</small>${itemCount(k)>1?`<span class="qty">${itemCount(k)}</span>`:''}`})
+}
+function assignHotbar(kind,index){if(!kind||itemCount(kind)<=0)return;if(index==null||index<0){index=hotbar.findIndex(x=>!x);if(index<0)index=selectedHotbar}const previous=hotbar[index];hotbar[index]=kind;selectedHotbar=index;renderHotbar();saveLocal();toast(`${itemInfo(kind)[1]}を${index+1}番に登録`);return previous}
+function clearHotbar(index){hotbar[index]=null;if(heldTool&&!hotbar.includes(heldTool))equipTool(null);renderHotbar();saveLocal()}
+function moveHotbar(from,to){if(from===to)return;const a=hotbar[from],b=hotbar[to];hotbar[to]=a;hotbar[from]=b||null;selectedHotbar=to;renderHotbar();saveLocal()}
+function useHotbar(index){
+ selectedHotbar=index;const k=hotbar[index];renderHotbar();if(!k){if(heldTool)equipTool(null);toast("素手に戻した");return;}
+ if(itemCount(k)<=0){clearHotbar(index);return}
+ if(k==='axe'||k==='pickaxe'||k==='ironPickaxe'||k==='shovel'){
+  if(!craftedTool[k]){toast('バッグに道具がありません');return}
+  // タップで必ず装備。もう一度タップしても意図せず解除しない。
+  equipTool(k);toast(`${itemInfo(k)[1]}を装備した`);renderHotbar();return;
+ }
+ if(k==='meat'){toast('生肉はかまどで焼いてね');return}
+ if(k==='banana'||k==='berry'||k==='cookedMeat'){
+  if(!inventory[k]){toast('バッグにありません');return}
+  const val=k==='banana'?28:k==='berry'?15:42;inventory[k]--;hunger=Math.min(100,hunger+val);
+  updateUI();renderBagItems();renderHotbar();saveLocal();saveOnline();toast(`${itemInfo(k)[1]}を食べた`);return;
+ }
+ if(['fire','bench','wall','floor','roof','door','furnace','chest','forge','raft','farmPlot','lantern'].includes(k)){
+  if(!buildingItems[k]){toast('バッグに配置物がありません');clearHotbar(index);return}
+  if(placement)cancelPlacement();placement={kind:k,rotation:0,ghost:null,fromBag:true};createPlacementGhost();
+  $('placepanel').style.display='flex';$('inventory').style.display='none';toast(`${itemInfo(k)[1]}を配置しよう`);return;
+ }
+ toast(`${itemInfo(k)[1]}を選択中`);
+}
+function fitInventoryCard(){
+ const card=$('invcard');if(!card)return;
+ card.style.transform='scale(.6)';
+}
+function showDragGhost(kind,x,y,qty=1){const g=$('dragghost');if(!g)return;const info=itemInfo(kind);g.innerHTML=`<b>${info[0]}</b>${info[1]} ×${qty}`;g.style.display='block';moveDragGhost(x,y)}
+function moveDragGhost(x,y){const g=$('dragghost');if(g&&g.style.display!=='none'){g.style.left=`${x}px`;g.style.top=`${y}px`}}
+function hideDragGhost(){const g=$('dragghost');if(g)g.style.display='none'}
+window.addEventListener('resize',()=>requestAnimationFrame(fitInventoryCard));
+function armorSlotFor(k){return ({leatherHelmet:"head",leatherVest:"body",leatherGloves:"hands",leatherBoots:"feet"})[k]||null}
+function updateArmorUI(){const labels={head:"🪖",body:"🦺",hands:"🧤",feet:"🥾"};document.querySelectorAll("[data-armor-slot]").forEach(el=>{const slot=el.dataset.armorSlot,k=equippedArmor[slot];el.innerHTML=`<b>${k?itemInfo(k)[0]:labels[slot]}</b>${k?itemInfo(k)[1]:({head:"頭",body:"胴",hands:"手",feet:"足"})[slot]}`})}
+function equipArmor(k){const slot=armorSlotFor(k);if(!slot||!inventory[k])return;const old=equippedArmor[slot];equippedArmor[slot]=k;inventory[k]--;if(old)inventory[old]=(inventory[old]||0)+1;updateArmorUI();updateUI();renderBagItems();saveLocal();saveOnline();toast(`${itemInfo(k)[1]}を装備した`)}
+function renderBagItems(){
+ const all=['wood','stone','dirt','banana','berry','seeds','meat','cookedMeat','hide','ironOre','coalOre','copperOre','goldOre','coal','copperIngot','goldIngot','caveCrystal','leatherHelmet','leatherVest','leatherGloves','leatherBoots','smeltedStone','axe','pickaxe','ironPickaxe','shovel','fire','bench','wall','floor','roof','door','furnace','chest','forge','raft','farmPlot','lantern'];
+ const owned=all.filter(k=>itemCount(k)>0);
+ const cells=owned.map(k=>{const info=itemInfo(k),n=itemCount(k);return `<div class="slot" data-bag-item="${k}" draggable="true"><b>${info[0]}</b>${info[1]}<br><span class="count">${n} 個</span><div class="row" style="justify-content:center">${armorSlotFor(k)?`<button class="btn alt" data-equip="${k}">装備</button>`:`<button class="btn alt" data-assign="${k}">5枠へ</button>`}<button class="btn dark" data-drop="${k}">捨てる</button></div></div>`});
+ while(cells.length<12)cells.push('<div class="slot empty-slot">空き</div>');
+ $('items').innerHTML=cells.join('');
+ $('items').querySelectorAll('[data-bag-item]').forEach(el=>{const k=el.dataset.bagItem;el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();draggedItem=k;dragSource={type:'bag',kind:k};dragMoved=false;dragStartX=e.clientX;dragStartY=e.clientY;dragPointerId=e.pointerId;const requested=Math.max(1,parseInt($('dragqty')?.value||'1',10)||1);dragQuantity=Math.min(itemCount(k),requested);showDragGhost(k,e.clientX,e.clientY,dragQuantity);try{el.setPointerCapture(e.pointerId)}catch{}});el.addEventListener('dragstart',e=>{draggedItem=k;dragSource={type:'bag',kind:k};dragQuantity=Math.min(itemCount(k),Math.max(1,parseInt($('dragqty')?.value||'1',10)||1));e.dataTransfer.setData('text/plain',k)});el.addEventListener('click',e=>{if(e.target.closest('button')||Date.now()<suppressHotClickUntil)return;if($('cookui').style.display==='flex'){if(k==='wood'||k==='meat'){selectedCookItem=k;toast(`${itemInfo(k)[1]}を選択。かまどの枠をタップしてね`)}else toast('かまどには木材か生肉を入れてね');return}assignHotbar(k)})});
+ $('items').querySelectorAll('[data-equip]').forEach(el=>el.addEventListener('click',()=>equipArmor(el.dataset.equip)));
+ $('items').querySelectorAll('[data-assign]').forEach(el=>el.addEventListener('click',()=>assignHotbar(el.dataset.assign)));
+ $('items').querySelectorAll('[data-drop]').forEach(el=>el.addEventListener('click',()=>dropBagItem(el.dataset.drop)));
+ renderHotbar();updateArmorUI();requestAnimationFrame(fitInventoryCard);
+}
+document.querySelectorAll('[data-hotbar]').forEach(el=>{
+ el.addEventListener('pointerdown',e=>{
+  e.preventDefault();e.stopPropagation();
+  const i=Number(el.dataset.hotbar),kind=hotbar[i];
+  dragSource={type:'hotbar',index:i,kind};draggedItem=kind;dragMoved=false;dragStartX=e.clientX;dragStartY=e.clientY;dragPointerId=e.pointerId;
+  if(kind)showDragGhost(kind,e.clientX,e.clientY);
+ });
+ el.addEventListener('click',e=>{if(Date.now()<suppressHotClickUntil)return;useHotbar(Number(el.dataset.hotbar))});
+ el.addEventListener('dragover',e=>e.preventDefault());
+ el.addEventListener('drop',e=>{e.preventDefault();const k=e.dataTransfer.getData('text/plain');if(k){assignHotbar(k,Number(el.dataset.hotbar));suppressHotClickUntil=Date.now()+350}});
+});
+document.addEventListener('pointermove',e=>{
+ if(!dragSource||e.pointerId!==dragPointerId)return;
+ if(Math.hypot(e.clientX-dragStartX,e.clientY-dragStartY)>12)dragMoved=true;
+ moveDragGhost(e.clientX,e.clientY);
+});
+document.addEventListener('pointerup',e=>{
+ if(!dragSource||e.pointerId!==dragPointerId)return;
+ const target=document.elementFromPoint(e.clientX,e.clientY);
+ const hot=target?.closest('[data-hotbar]');const cook=target?.closest('[data-cookslot]');const inBag=target?.closest('#items,#invcard');
+ if(!dragMoved){hideDragGhost();if(dragSource.type==='hotbar'){useHotbar(dragSource.index);suppressHotClickUntil=Date.now()+450;}if(dragSource.type==='bag'&&$('cookui').style.display==='flex'){if(dragSource.kind==='wood'||dragSource.kind==='meat'){selectedCookItem=dragSource.kind;toast(`${itemInfo(selectedCookItem)[1]}を選択。かまどの枠をタップしてね`)}}dragSource=null;draggedItem=null;dragPointerId=null;return;}
+ if(hot){const to=Number(hot.dataset.hotbar);if(dragSource.type==='hotbar'){if(dragSource.index!==to){moveHotbar(dragSource.index,to);suppressHotClickUntil=Date.now()+400}}else{assignHotbar(dragSource.kind,to);suppressHotClickUntil=Date.now()+400}}
+ else if(cook&&dragSource.type==='bag'){depositCookItem(dragSource.kind,cook.dataset.cookslot,dragQuantity);suppressHotClickUntil=Date.now()+400}
+ else if(inBag&&dragSource.type==='hotbar'){clearHotbar(dragSource.index);suppressHotClickUntil=Date.now()+400}
+ hideDragGhost();dragSource=null;draggedItem=null;dragPointerId=null;
+});
+document.addEventListener('pointercancel',e=>{if(e.pointerId===dragPointerId){hideDragGhost();dragSource=null;draggedItem=null;dragPointerId=null;dragMoved=false}});
+function depositCookItem(kind,slot,qty=1){
+ if(cookBusy){toast('調理中は材料を追加できません');return}
+ if(slot==='fuel'&&kind!=='wood'){toast('燃料には木材を入れてね');return}
+ if(slot==='meat'&&kind!=='meat'){toast('材料には生肉を入れてね');return}
+ const available=kind==='wood'?inventory.wood:inventory.meat;
+ const amount=Math.max(1,Math.min(available,Math.floor(Number(qty)||1)));
+ if(available<1){toast('そのアイテムはバッグにありません');return}
+ if(slot==='fuel'&&kind==='wood'){inventory.wood-=amount;cookSlots.fuel+=amount;}
+ else if(slot==='meat'&&kind==='meat'){inventory.meat-=amount;cookSlots.meat+=amount;}
+ else return;
+ updateCookUI();updateUI();renderBagItems();saveLocal();saveOnline();toast(`${itemInfo(kind)[1]}を${amount}個かまどに入れた`)
+}
+function updateCookUI(){if($('fuelcount'))$('fuelcount').textContent=cookSlots.fuel?`🪵 木材 ×${cookSlots.fuel}`:'空';if($('meatcount'))$('meatcount').textContent=cookSlots.meat?`🥩 生肉 ×${cookSlots.meat}`:'空';if($('cookoutput'))$('cookoutput').textContent=`🍖 焼き肉 ×${cookSlots.output||0}`;$('smeltstart').disabled=cookBusy||cookSlots.fuel<1||cookSlots.meat<1}
+
+function renderInventory(){renderBagItems();renderCraftList();updateArmorUI()}
+function createPlacementGhost(){
+ if(!placement)return;
+ const b={id:"preview",kind:placement.kind,x:0,y:0,z:0};
+ const old=buildings.preview;if(old){world.remove(old);delete buildings.preview}
+ placeBuilding(b,true);placement.ghost=buildings.preview;
+ placement.ghost.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false}});
+}
+function nearestFloor(x,z,maxDistance=3.2){let best=null,bd=maxDistance;for(const [id,g] of Object.entries(buildings)){if(id==="preview")continue;const b=g.userData.building;if(!b||b.kind!=="floor")continue;const d=Math.hypot(g.position.x-x,g.position.z-z);if(d<bd){bd=d;best=g}}return best}
+function snapBuildPosition(kind,x,z){
+ if(kind==="raft"){
+  // いかだはプレイヤーの目の前を基準にし、海の外周寄りまで設置可能にする。
+  // 海面の陸側境界（SEA_RADIUS+18）より少し内側に収める。
+  const dx=x-SEA_X,dz=z-SEA_Z,d=Math.hypot(dx,dz),maxR=SEA_RADIUS+15,rr=Math.min(d,maxR);
+  return {x:SEA_X+(d?dx/d:0)*rr,z:SEA_Z+(d?dz/d:0)*rr,rotation:placement.rotation||0,baseY:SEA_LEVEL-.12};
+ }
+ const floor=nearestFloor(x,z,3.2);
+ if((kind==="wall"||kind==="door")&&floor){
+  const candidates=[{x:floor.position.x,z:floor.position.z-1,rot:0},{x:floor.position.x+1,z:floor.position.z,rot:Math.PI/2},{x:floor.position.x,z:floor.position.z+1,rot:Math.PI},{x:floor.position.x-1,z:floor.position.z,rot:-Math.PI/2}];
+  let best=candidates[0],bd=Infinity;for(const c of candidates){const d=(c.x-x)**2+(c.z-z)**2;if(d<bd){bd=d;best=c}}return {...best,baseY:floor.position.y+.16};
+ }
+ if(kind==="roof"){
+  let wall=null,bd=3.2;for(const [id,g] of Object.entries(buildings)){if(id==="preview")continue;const b=g.userData.building;if(!b||b.kind!=="wall")continue;const d=Math.hypot(g.position.x-x,g.position.z-z);if(d<bd){bd=d;wall=g}}
+  if(wall){
+   const dx=x-wall.position.x,dz=z-wall.position.z,rot=-(wall.rotation.y||0);
+   const localZ=dx*Math.sin(rot)+dz*Math.cos(rot);
+   const side=localZ>=0?1:-1;
+   const a=wall.rotation.y||0;
+   return {x:wall.position.x+Math.sin(a)*side*1.0,z:wall.position.z+Math.cos(a)*side*1.0,rotation:wall.rotation.y,baseY:wall.position.y+2.2};
+  }
+ }
+ if((kind==="bench"||kind==="fire"||kind==="furnace"||kind==="chest"||kind==="forge"||kind==="farmPlot"||kind==="lantern")&&floor)return {x:floor.position.x,z:floor.position.z,rotation:placement.rotation||0,baseY:floor.position.y+.16};
+ const cx=Math.round(x/2)*2,cz=Math.round(z/2)*2;
+ const rotation=kind==="floor"?(Math.round((placement.rotation||0)/(Math.PI/2))*(Math.PI/2)):(placement.rotation||0);
+ const alignedFloor=kind==="floor"?nearestFloor(cx,cz,3.2):null;
+ return {x:cx,z:cz,rotation,baseY:alignedFloor?alignedFloor.position.y:heightAt(cx,cz)};
+}
+function wallStackHeight(x,z,rotation){let count=0;for(const [id,g] of Object.entries(buildings)){if(id==="preview")continue;const b=g.userData.building;if(b&&b.kind==="wall"&&Math.hypot(g.position.x-x,g.position.z-z)<.25&&Math.abs(Math.sin((g.rotation.y||0)-rotation))<.15)count=Math.max(count,Math.round((g.position.y-heightAt(x,z))/2.2)+1)}return count*2.2}
+const floorLevel=heightAt(0,0); // 互いに隣接する床はグリッドに揃えて配置
+function updatePlacement(){
+ if(!placement||!placement.ghost)return;
+ let x=player.x-Math.sin(player.yaw)*2.7,z=player.z-Math.cos(player.yaw)*2.7;const snap=snapBuildPosition(placement.kind,x,z);x=snap.x;z=snap.z;let y=snap.baseY??heightAt(x,z);if(placement.kind==="wall"||placement.kind==="door")y=(snap.baseY??heightAt(x,z))+wallStackHeight(x,z,snap.rotation);placement.ghost.position.set(x,y,z);placement.ghost.rotation.y=snap.rotation??placement.rotation??0;
+}
+function cancelPlacement(){if(!placement)return;if(placement.ghost){world.remove(placement.ghost);delete buildings.preview}const kind=placement.kind;if(!placement.fromBag)buildingItems[kind]=(buildingItems[kind]||0)+1;placement=null;$("placepanel").style.display="none";updateUI();saveLocal();toast("配置をキャンセルしました") }
+function confirmPlacement(){
+ if(!placement)return;
+ const kind=placement.kind,x=placement.ghost.position.x,z=placement.ghost.position.z,rotation=placement.ghost.rotation.y;
+ // 同じグリッド位置に床を重ねない
+ if(kind==="floor"&&Object.entries(buildings).some(([bid,g])=>bid!=="preview"&&g.userData.building&&g.userData.building.kind==="floor"&&Math.hypot(g.position.x-x,g.position.z-z)<1.2)){toast("ここには床がすでにあります");return}
+ if(placement.fromBag&&buildingItems[kind]<=0){toast("バッグにアイテムがありません");return}
+ world.remove(placement.ghost);delete buildings.preview;
+ const id="build_"+Date.now()+"_"+Math.floor(Math.random()*9999);const y=placement.ghost.position.y;const b={id,kind,x,z,y,rotation,owner:playerId||"solo",hp:3};placeBuilding(b);
+ if(online&&roomCode)set(ref(db,`rooms/${roomCode}/buildings/${id}`),b).catch(()=>{});
+ if(placement.fromBag)buildingItems[kind]=Math.max(0,buildingItems[kind]-1);
+ const continuePlacing=placement.fromBag&&buildingItems[kind]>0;
+ if(continuePlacing){placement={kind,rotation,ghost:null,fromBag:true};createPlacementGhost();$("placepanel").style.display="flex";toast(`設置しました。残り ${buildingItems[kind]} 個`)}else{placement=null;$("placepanel").style.display="none";toast("建築物を設置しました")}
+ updateUI();renderBagItems();saveLocal();saveOnline();
+}
+function aimedStation(){aimRaycaster.setFromCamera(new THREE.Vector2(0,0),camera);aimRaycaster.far=4.2;const hits=aimRaycaster.intersectObject(world,true);if(!hits.length)return null;let obj=hits[0].object;while(obj&&obj.parent!==world)obj=obj.parent;if(!obj)return null;const b=obj.userData.building;return b?obj:null}
+
+function aimedDoor(){
+ aimRaycaster.setFromCamera(new THREE.Vector2(0,0),camera);aimRaycaster.far=4.2;
+ const hits=aimRaycaster.intersectObject(world,true);if(!hits.length)return null;
+ let obj=hits[0].object;while(obj&&obj.parent!==world)obj=obj.parent;
+ if(!obj||!obj.userData.building||obj.userData.building.kind!=="door")return null;
+ return obj;
+}
+function toggleDoor(g){
+ const b=g.userData.building;if(!b||b.kind!=="door")return;
+ b.open=!b.open;
+ if(g.userData.doorLeaf)g.userData.doorLeaf.rotation.y=b.open?-Math.PI/2:0;
+ saveLocal();if(online&&roomCode)set(ref(db,`rooms/${roomCode}/buildings/${b.id}`),b).catch(()=>{});
+ toast(b.open?"ドアを開けた":"ドアを閉めた");
+}
+function nearbyFarmPlot(){const o=aimedStation();return o&&o.userData.building.kind==="farmPlot"?o:null}
+function useFarmPlot(g){const b=g.userData.building;if(!b)return;if(!b.plantedAt){if(inventory.seeds<1){toast("種がないよ。作業台で種袋を作ってね");return}inventory.seeds--;b.plantedAt=Date.now();if(g.userData.crops){g.userData.crops.clear();for(let i=0;i<6;i++){const x=(i%3-1)*.52,z=(Math.floor(i/3)-.5)*.65;addMesh(new THREE.CylinderGeometry(.035,.045,.6,5),mat(0x5f9a48),x,.55,z,g.userData.crops);const leaf=addMesh(new THREE.SphereGeometry(.18,6,5),mat(0x82bd5d),x,.82,z,g.userData.crops);leaf.scale.set(1,.55,1)}g.userData.crops.visible=true;}saveLocal();renderBagItems();updateUI();toast("種を植えた！ 成長まで約90秒");return}const elapsed=(Date.now()-b.plantedAt)/1000;if(elapsed<90){toast(`作物が成長中… あと${Math.ceil(90-elapsed)}秒`);return}inventory.berry=(inventory.berry||0)+5;inventory.seeds=(inventory.seeds||0)+1;b.plantedAt=0;if(g.userData.crops)g.userData.crops.visible=false;saveLocal();renderBagItems();updateUI();toast("収穫！ ベリー +5、種 +1")}
+function updateFarmPlots(){for(const g of Object.values(buildings)){const b=g.userData.building;if(!b||b.kind!=="farmPlot"||!b.plantedAt||!g.userData.crops)continue;const t=THREE.MathUtils.clamp((Date.now()-b.plantedAt)/90000,0,1);g.userData.crops.visible=true;g.userData.crops.scale.setScalar(.2+.8*t)}}
+function nearestRaft(){let best=null,d=4;for(const [id,g] of Object.entries(buildings)){const b=g.userData.building;if(b&&b.kind==="raft"){const n=Math.hypot(player.x-g.position.x,player.z-g.position.z);if(n<d){d=n;best=g}}}return best}
+function toggleRaft(){if(raftRiding){player.x=raftRiding.position.x+2.1;player.z=raftRiding.position.z;player.y=heightAt(player.x,player.z);raftRiding=null;swimming=false;return true;}const r=nearestRaft();if(!r)return false;raftRiding=r;swimming=false;player.x=r.position.x;player.z=r.position.z;player.y=SEA_LEVEL+.15;player.vy=0;return true;}
+function nearbyBench(){const o=aimedStation();return o&&o.userData.building.kind==="bench"?o:null}
+function nearbyFurnace(){const o=aimedStation();return o&&o.userData.building.kind==="furnace"?o:null}
+function nearbyChest(){const o=aimedStation();return o&&o.userData.building.kind==="chest"?o:null}
+function nearbyForge(){const o=aimedStation();return o&&o.userData.building.kind==="forge"?o:null}
+function useForge(){if(!nearbyForge()){toast("鍛冶台を正面から見て近づいてね");return}craftingAtForge=true;craftingAtBench=false;$("crafttitle").textContent="⚒️ 鍛冶台クラフト";$("craftnote").textContent="海底で採掘した鉄鉱石を使って鉄ツールを作れます。";renderInventory();$("inventory").style.display="flex"}
+function openChest(g){if(!g)return;activeChest=g;g.userData.building.storage=g.userData.building.storage||{};renderChestUI();$("chestui").style.display="flex"}
+function chestBagCount(k){if(k in inventory)return inventory[k]||0;if(k in buildingItems)return buildingItems[k]||0;if(["axe","pickaxe","ironPickaxe","shovel"].includes(k))return craftedTool[k]?1:0;return 0}
+function chestMoveToStorage(k){const n=chestBagCount(k);if(!n||!activeChest)return;if(k in inventory)inventory[k]=0;else if(k in buildingItems)buildingItems[k]=0;else if(k in craftedTool){craftedTool[k]=false;if(heldTool===k)equipTool(null)}activeChest.userData.building.storage[k]=(activeChest.userData.building.storage[k]||0)+n;renderChestUI();updateUI();renderBagItems();saveLocal();if(online&&roomCode)set(ref(db,`rooms/${roomCode}/buildings/${activeChest.userData.building.id}`),activeChest.userData.building).catch(()=>{});toast(`${itemInfo(k)[1]}を${n}個預けた`)}
+function chestMoveToBag(k){if(!activeChest)return;const n=activeChest.userData.building.storage[k]||0;if(!n)return;if(k in inventory)inventory[k]=(inventory[k]||0)+n;else if(k in buildingItems)buildingItems[k]=(buildingItems[k]||0)+n;else if(k in craftedTool)craftedTool[k]=true;activeChest.userData.building.storage[k]=0;renderChestUI();updateUI();renderBagItems();saveLocal();if(online&&roomCode)set(ref(db,`rooms/${roomCode}/buildings/${activeChest.userData.building.id}`),activeChest.userData.building).catch(()=>{});toast(`${itemInfo(k)[1]}を${n}個取り出した`)}
+function renderChestUI(){if(!activeChest)return;const st=activeChest.userData.building.storage||{};const keys=[...new Set([...Object.keys(inventory),...Object.keys(buildingItems),"axe","pickaxe","ironPickaxe","shovel",...Object.keys(st)])].filter(k=>chestBagCount(k)+(st[k]||0)>0);$("chestitems").innerHTML=keys.map(k=>`<div class="chestrow"><b>${itemInfo(k)[0]} ${itemInfo(k)[1]}</b><br>バッグ ${chestBagCount(k)} / チェスト ${st[k]||0}<div><button data-chest-store="${k}">全部預ける</button><button data-chest-take="${k}">全部取り出す</button></div></div>`).join("")||'<div class="sub">まだアイテムがありません。</div>';$("chestitems").querySelectorAll("[data-chest-store]").forEach(b=>b.onclick=()=>chestMoveToStorage(b.dataset.chestStore));$("chestitems").querySelectorAll("[data-chest-take]").forEach(b=>b.onclick=()=>chestMoveToBag(b.dataset.chestTake))}
+function useFurnace(){if(!nearbyFurnace()){toast('かまどを正面から見て近づいてね');return}$('cookui').style.display='flex';updateCookUI();$('cookstatus').textContent=cookBusy?'調理しています…':'バッグから木材1個と生肉1個をドラッグして入れてね。'}
+function useBench(){if(!nearbyBench()){toast("作業台を正面から見て、障害物がない状態で近づいてね");return}craftingAtBench=true;craftingAtForge=false;$("crafttitle").textContent="🛠 作業台クラフト";$("craftnote").textContent="作成した建築パーツはバッグに収納されます。バッグから選んで配置してください。";renderInventory();$("inventory").style.display="flex"}
+
+function damageBuilding(target,power=0){
+ const b=target.group.userData.building;if(!b)return;const damage=1+Math.floor(power*2);b.hp=(b.hp??3)-damage;
+ target.group.scale.setScalar(.97);setTimeout(()=>{if(target.group)target.group.scale.setScalar(1)},90);
+ if(b.hp<=0){world.remove(target.group);delete buildings[target.id];if(online&&roomCode)remove(ref(db,`rooms/${roomCode}/buildings/${target.id}`)).catch(()=>{});toast("建築物を破壊した！")}
+ else toast(`建築物に${damage}ダメージ（残り耐久 ${b.hp}）`);
+ saveLocal();
+}
+function placeBuilding(b,preview=false){
+ if(buildings[b.id])return;const g=new THREE.Group();g.position.set(b.x,b.y,b.z);g.rotation.y=b.rotation||0;world.add(g);
+ if(b.kind==="raft"){
+  const deck=addMesh(new THREE.BoxGeometry(3.2,.22,4.4),M.wood,0,.12,0,g);deck.material=deck.material.clone();deck.material.color.setHex(0x9a7048);
+  for(let z of [-1.55,1.55])for(let x of [-1.15,0,1.15])addMesh(new THREE.CylinderGeometry(.12,.14,.28,6),M.trunk,x,-.02,z,g);
+  addMesh(new THREE.BoxGeometry(.12,.38,.12),M.trunk,0,.38,-1.55,g);
+ }
+ if(b.kind==="fire"){addMesh(new THREE.CylinderGeometry(.45,.55,.16,7),M.wood,0,.08,0,g);for(let i=0;i<3;i++){let log=addMesh(new THREE.CylinderGeometry(.09,.09,.9,5),M.wood,0,.2,0,g);log.rotation.z=Math.PI/2;log.rotation.y=i*1.05}let flame=addMesh(new THREE.ConeGeometry(.25,.75,6),mat(0xff9b35),0,.65,0,g);flame.userData.flame=true}
+ if(b.kind==="bench"){addMesh(new THREE.BoxGeometry(1.3,.18,.7),M.wood,0,.8,0,g);for(const x of [-.5,.5])for(const z of [-.23,.23])addMesh(new THREE.BoxGeometry(.12,.8,.12),M.trunk,x,.4,z,g);addMesh(new THREE.BoxGeometry(.55,.12,.42),M.trunk,0,.96,0,g)}
+ if(b.kind==="wall"){addMesh(new THREE.BoxGeometry(2,2.2,.18),M.wood,0,1.1,0,g);for(let y=.2;y<2.2;y+=.38)addMesh(new THREE.BoxGeometry(2.05,.07,.2),M.trunk,0,y,0,g)}
+ if(b.kind==="floor"){addMesh(new THREE.BoxGeometry(2,.16,2),M.wood,0,.08,0,g);for(let z=-.7;z<=.7;z+=.35)addMesh(new THREE.BoxGeometry(1.95,.035,.07),M.trunk,0,.18,z,g)}
+ if(b.kind==="roof"){const roof=addMesh(new THREE.BoxGeometry(2.2,.14,2.2),M.wood,0,.08,0,g);roof.rotation.x=-.08;for(let x of [-.8,0,.8]){let beam=addMesh(new THREE.BoxGeometry(.09,.1,2.2),M.trunk,x,.16,0,g);beam.rotation.x=-.08}}
+ if(b.kind==="door"){
+  for(let x of [-.9,.9])addMesh(new THREE.BoxGeometry(.16,2.2,.2),M.trunk,x,1.1,0,g);
+  addMesh(new THREE.BoxGeometry(1.95,.16,.2),M.trunk,0,2.12,0,g);
+  const leaf=new THREE.Group();leaf.position.set(-.82,0,0);g.add(leaf);
+  addMesh(new THREE.BoxGeometry(1.62,2.02,.12),M.wood,.81,1.03,0,leaf);
+  addMesh(new THREE.SphereGeometry(.07,7,6),M.banana,1.48,1.02,.1,leaf);
+  g.userData.doorLeaf=leaf;b.open=!!b.open;leaf.rotation.y=b.open?-Math.PI/2:0;
+ }
+ if(b.kind==="lantern"){
+  addMesh(new THREE.CylinderGeometry(.07,.1,1.35,6),M.trunk,0,.68,0,g);
+  const glass=mat(0xffd77a,.35);glass.emissive=new THREE.Color(0xffa52b);glass.emissiveIntensity=1.15;
+  addMesh(new THREE.SphereGeometry(.28,8,7),glass,0,1.48,0,g);
+  const light=new THREE.PointLight(0xffc56d,1.7,12);light.position.set(0,1.5,0);g.add(light);
+ }
+ if(b.kind==="farmPlot"){
+  addMesh(new THREE.BoxGeometry(2,.18,2),mat(0x765238),0,.12,0,g);
+  for(let z=-.62;z<=.62;z+=.42)addMesh(new THREE.BoxGeometry(1.82,.08,.12),mat(0x493525),0,.23,z,g);
+  const crops=new THREE.Group();g.add(crops);g.userData.crops=crops;
+  if(b.plantedAt){for(let i=0;i<6;i++){const x=(i%3-1)*.52,z=(Math.floor(i/3)-.5)*.65;const stem=addMesh(new THREE.CylinderGeometry(.035,.045,.6,5),mat(0x5f9a48),x,.55,z,crops);stem.userData.baseY=.55;const leaf=addMesh(new THREE.SphereGeometry(.18,6,5),mat(0x82bd5d),x,.82,z,crops);leaf.scale.set(1,.55,1)}}
+ }
+ if(b.kind==="chest"){addMesh(new THREE.BoxGeometry(1.05,.72,.72),M.wood,0,.38,0,g);addMesh(new THREE.BoxGeometry(1.08,.12,.76),M.trunk,0,.79,0,g);addMesh(new THREE.BoxGeometry(.12,.22,.08),M.banana,0,.48,.4,g);b.storage=b.storage||{}}
+ if(b.kind==="forge"){addMesh(new THREE.BoxGeometry(1.25,.85,.9),mat(0x59636a),0,.43,0,g);addMesh(new THREE.BoxGeometry(.9,.18,.65),M.rock,0,.91,0,g);addMesh(new THREE.CylinderGeometry(.18,.22,.22,8),M.dark,0,1.08,0,g)}
+ if(b.kind==="furnace"){addMesh(new THREE.CylinderGeometry(.72,.82,1.15,8),mat(0x777d78),0,.58,0,g);addMesh(new THREE.CylinderGeometry(.5,.5,.08,8),M.dark,0,1.18,0,g);addMesh(new THREE.BoxGeometry(.55,.42,.12),mat(0x3b3029),0,.48,.72,g);addMesh(new THREE.ConeGeometry(.18,.5,6),mat(0xff8a32),0,.5,.78,g)}
+ g.userData.building=b;buildings[b.id]=g;
+}
+
+function buildingAt(x,z){
+ for(const [id,g] of Object.entries(buildings)){
+  if(id==="preview")continue;
+  const b=g.userData.building;if(!b)continue;
+  const dx=x-g.position.x,dz=z-g.position.z,rot=-(g.rotation.y||0),lx=dx*Math.cos(rot)-dz*Math.sin(rot),lz=dx*Math.sin(rot)+dz*Math.cos(rot);
+  if(b.kind==="farmPlot")continue;
+  if(b.kind==="roof"){
+   const roofBottom=g.position.y,roofTop=roofBottom+.22;
+   if(player.y+1.65>roofBottom&&player.y<roofTop&&Math.abs(lx)<1.08&&Math.abs(lz)<1.08)return {x:g.position.x,z:g.position.z,lx,lz,hx:1.08,hz:1.08};
+   continue;
+  }
+  if(b.kind==="door"&&b.open)continue;
+  // ドアを同じ位置に設置した場合、下の壁はドアの開閉を妨げない。
+  if(b.kind==="wall"){
+   const covered=Object.values(buildings).some(other=>{const ob=other.userData.building;return ob&&ob.kind==="door"&&Math.hypot(other.position.x-g.position.x,other.position.z-g.position.z)<.2&&Math.abs(Math.sin((other.rotation.y||0)-(g.rotation.y||0)))<.15});
+   if(covered)continue;
+  }
+  let hx=0,hz=0;
+  if(b.kind==="wall"){hx=1.0;hz=.09;}
+  else if(b.kind==="door"){hx=.82;hz=.06;}
+  else if(b.kind==="bench"){hx=.65;hz=.35;}
+  else if(b.kind==="furnace"){hx=.82;hz=.82;}
+  else if(b.kind==="chest"){hx=.58;hz=.42;}
+  else if(b.kind==="forge"){hx=.72;hz=.52;}
+  else if(b.kind==="fire"){hx=.55;hz=.55;}
+  else continue;
+  const pad=(b.kind==="wall"||b.kind==="door")?.16:.25;
+  if(Math.abs(lx)<hx+.25&&Math.abs(lz)<hz+pad)return {x:g.position.x,z:g.position.z,lx,lz,hx,hz};
+ }
+ return null;
+}
+function treeClimbHeight(r){return r&&r.type==="giantTree"?6.9:4.35;}
+function groundAt(x,z){
+ if(caveMode)return currentCave?currentCave.y-13+.25+caveFloorDeltaAt(currentCave.id,x-currentCave.x,z-(currentCave.z+12)):-12;
+ let h=heightAt(x,z);
+ for(const [id,g] of Object.entries(buildings)){if(id==="preview")continue;const b=g.userData.building;if(b&&b.kind==="floor"&&Math.abs(x-g.position.x)<.98&&Math.abs(z-g.position.z)<.98)h=Math.max(h,g.position.y+.16)}
+ if(treeTopSupport&&treeTopSupport.active){const d=Math.hypot(x-treeTopSupport.x,z-treeTopSupport.z);if(d<(treeTopSupport.type==="giantTree"?1.9:1.12))h=Math.max(h,treeTopSupport.group.position.y+treeClimbHeight(treeTopSupport));else treeTopSupport=null;}
+ return h;
+}
+function moveWithCollision(nx,nz){
+ if(caveMode){const c=currentCave;if(c){let tx=THREE.MathUtils.clamp(nx,c.x-8.7,c.x+8.7),tz=THREE.MathUtils.clamp(nz,c.z+1.2,c.z+22.7);for(const o of worldObstacles){if(o.type!=="caveOre"||!resourceData[o.id]?.active)continue;if(Math.hypot(tx-o.x,tz-o.z)<(o.radius||.5)+.28){tx=player.x;tz=player.z;break}}player.x=tx;player.z=tz;}return;}
+ const currentGround=groundAt(player.x,player.z),nextGround=groundAt(nx,nz);
+ // 段差が高い場所はジャンプしない限り登れないようにする。
+ if(player.y<=currentGround+.22&&nextGround-currentGround>.22)return;
+ const hit=buildingAt(nx,nz);
+ if(hit){const dx=nx-hit.x,dz=nz-hit.z;if(Math.abs(dx)>Math.abs(dz)){player.z=nz}else{player.x=nx}return;}
+ for(const o of worldObstacles){
+  if(o.id&&resourceData[o.id]&&!resourceData[o.id].active)continue;
+  if(treeTopSupport&&o.id===treeTopSupport.id)continue;
+  if(o.type==="tree"||o.type==="giantTree"||o.type==="rock"||o.type==="boulder"||o.type==="sceneryRock"||o.type==="ironOre"){
+   const rr=o.radius+.30;
+   const feet=player.y,head=player.y+1.35,base=o.y??heightAt(o.x,o.z),top=base+(o.height??.5);
+   // 岩の当たり判定を無限に高い柱にせず、実際の高さの範囲だけにする。
+   const verticalOverlap=head>base+.02&&feet<top-.02;
+   if(verticalOverlap&&Math.hypot(nx-o.x,nz-o.z)<rr)return;
+  }
+ }
+ player.x=nx;player.z=nz;
+}
+function jump(){if(swimming){player.vy=4.6;return}if(player.y<=groundAt(player.x,player.z)+.06){player.vy=7.2}}
+function inputVector(){let x=moveX,y=moveY;if(keys.a||keys.arrowleft)x=-1;if(keys.d||keys.arrowright)x=1;if(keys.w||keys.arrowup)y=-1;if(keys.s||keys.arrowdown)y=1;let l=Math.hypot(x,y);if(l>1){x/=l;y/=l}return{x,y}}
+function updatePlayer(dt){
+ const previousPlayerY=player.y;
+ if(raftRiding){const v=inputVector(),mag=Math.hypot(v.x,v.y);const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw)),right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw)),dir=right.multiplyScalar(v.x).add(forward.multiplyScalar(-v.y));if(mag>.05){const raftSpeed=8.5;const nx=raftRiding.position.x+dir.x*raftSpeed*dt,nz=raftRiding.position.z+dir.z*raftSpeed*dt;if(Math.hypot(nx-SEA_X,nz-SEA_Z)<SEA_RADIUS+16){raftRiding.position.x=nx;raftRiding.position.z=nz;}}player.x=raftRiding.position.x;player.z=raftRiding.position.z;player.y=SEA_LEVEL+.15;camera.position.set(player.x,player.y+1.62,player.z);camera.rotation.order="YXZ";camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;return;}
+
+ const seaDist=Math.hypot(player.x-SEA_X,player.z-SEA_Z),insideSea=!caveMode&&seaDist<SEA_RADIUS+18;
+ if(insideSea&&!swimming){swimming=true;player.y=Math.min(player.y,SEA_LEVEL-1.05);player.vy=0;seaEntered=true;}
+ if(!insideSea&&swimming){swimming=false;player.vy=0;oxygen=Math.min(100,oxygen+25*dt);}
+ if(swimming){
+  const v=inputVector(),mag=Math.hypot(v.x,v.y),forwardInput=v.y<-.12&&mag>.12;
+  const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));const dir=right.clone().multiplyScalar(v.x).add(forward.clone().multiplyScalar(-v.y));
+  if(mag>.05){const nx=player.x+dir.x*3.4*dt,nz=player.z+dir.z*3.4*dt;player.x=nx;player.z=nz;}
+  if(forwardInput&&player.pitch<-.22)player.vy=-3.1;else if(forwardInput&&player.pitch>.22)player.vy=3.1;else if(player.vy>0)player.vy=Math.max(0,player.vy-4*dt);else if(player.vy<0)player.vy=Math.min(0,player.vy+4*dt);
+  player.y+=player.vy*dt;player.y=Math.max(heightAt(player.x,player.z)+.8,Math.min(SEA_LEVEL+.5,player.y));
+  const submerged=player.y+1.62<SEA_LEVEL-.12;if(submerged)oxygen=Math.max(0,oxygen-4*dt);else oxygen=Math.min(100,oxygen+38*dt);
+  if(oxygen<=0){hp=Math.max(0,hp-5*dt);if(hp<=0){player.y=SEA_LEVEL-.8;oxygen=40;toast("酸素が尽きて水面に戻された")}}
+  camera.position.set(player.x,player.y+1.62,player.z);camera.rotation.order="YXZ";camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;$("oxygenbar").style.display="block";$("oxygen").textContent=Math.round(oxygen);$("oxygenfill").style.width=oxygen+"%";return;
+ }else{$("oxygenbar").style.display="none";oxygen=Math.min(100,oxygen+38*dt)}
+ const v=inputVector(),mag=Math.hypot(v.x,v.y);
+ const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
+ const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
+ const dir=right.clone().multiplyScalar(v.x).add(forward.clone().multiplyScalar(-v.y));
+ if(stamina<=0)exhaustedRecovery=true;
+ if(exhaustedRecovery&&stamina>=30)exhaustedRecovery=false;
+ if(stamina<=0)climbLocked=true;
+ if(climbLocked&&stamina>=50)climbLocked=false;
+
+ // 木に登っている間は、前進入力がある時だけ上昇する。入力が止まれば空中で静止し、スタミナも回復しない。
+ if(climbingTree&&!climbingTree.active){climbingTree=null;climbing=false;player.vy=-2;}
+ if(!caveMode&&!climbingTree&&!climbLocked&&mag>.18&&v.y<-.12){
+  let candidate=null,best=1.65;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);
+  for(const r of resourceMeshes){if(!r.active||r.type!=="tree")continue;const dx=r.x-player.x,dz=r.z-player.z,d=Math.hypot(dx,dz);const facing=(dx*fx+dz*fz)/(d||1);if(d<best&&facing>.25){candidate=r;best=d}}
+  if(candidate){climbingTree=candidate;treeTopSupport=null;let ox=player.x-candidate.x,oz=player.z-candidate.z,ol=Math.hypot(ox,oz);if(ol<.001){ox=-Math.sin(player.yaw);oz=-Math.cos(player.yaw);ol=Math.hypot(ox,oz)||1;}const climbRadius=candidate.type==="giantTree"?1.82:.82;climbOffset={x:ox/ol*climbRadius,z:oz/ol*climbRadius};player.x=candidate.x+climbOffset.x;player.z=candidate.z+climbOffset.z;player.y=Math.max(player.y,candidate.group.position.y);player.vy=0;}
+ }
+
+ if(climbingTree){
+  climbing=true;player.x=climbingTree.x+climbOffset.x;player.z=climbingTree.z+climbOffset.z;player.vy=0;
+  if(mag>.18&&v.y<-.12&&stamina>0){player.y+=(climbingTree.type==="giantTree"?2.15:2.65)*dt;stamina=Math.max(0,stamina-18*dt);}
+  else if(mag>.18&&v.y>.25){climbingTree=null;climbing=false;player.vy=-1.5;}
+  if(climbingTree&&stamina<=0){climbLocked=true;climbingTree=null;climbing=false;player.vy=-8;}
+  if(climbingTree&&player.y>=climbingTree.group.position.y+treeClimbHeight(climbingTree)){treeTopSupport=climbingTree;player.y=climbingTree.group.position.y+treeClimbHeight(climbingTree);climbingTree=null;climbing=false;player.vy=0;}
+ }else{
+  climbing=false;
+  const dashing=v.y<=-.94&&Math.abs(v.x)<.22&&mag>.94&&stamina>0&&!exhaustedRecovery;
+  const recoveryFactor=exhaustedRecovery?0.32+0.68*THREE.MathUtils.clamp(stamina/30,0,1):1;
+  const moveSpeed=(dashing?11.5:6.2)*recoveryFactor;
+  if(mag>.05){const nx=player.x+dir.x*moveSpeed*dt,nz=player.z+dir.z*moveSpeed*dt;moveWithCollision(nx,nz);if(dashing)stamina=Math.max(0,stamina-13*dt)}
+  const ground=groundAt(player.x,player.z);player.vy-=17*dt;player.y+=player.vy*dt;if(player.y<ground){player.y=ground;player.vy=0}
+  if(!dashing)stamina=Math.min(100,stamina+(mag<.05?23:11)*dt);
+ }
+ // 屋根の下面を天井として扱い、頭が抜けないようにする。上から着地もできる。
+ for(const [id,g] of Object.entries(buildings)){
+  if(id==="preview")continue;const b=g.userData.building;if(!b||b.kind!=="roof")continue;
+  const dx=player.x-g.position.x,dz=player.z-g.position.z,rot=-(g.rotation.y||0),lx=dx*Math.cos(rot)-dz*Math.sin(rot),lz=dx*Math.sin(rot)+dz*Math.cos(rot);
+  if(Math.abs(lx)>1.02||Math.abs(lz)>1.02)continue;
+  const bottom=g.position.y,top=bottom+.22;
+  if(player.vy>0&&previousPlayerY+1.62<=bottom&&player.y+1.62>bottom){player.y=bottom-1.62;player.vy=0;}
+  else if(player.vy<0&&previousPlayerY>=top&&player.y<top){player.y=top;player.vy=0;}
+ }
+ camera.position.set(player.x,player.y+1.62,player.z);
+ camera.rotation.order="YXZ";camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+}
+function updateSurvival(dt){hunger=Math.max(0,hunger-.38*dt);if(hunger<=0)hp=Math.max(0,hp-2.2*dt);else hp=Math.min(100,hp+.12*dt);if(hp<=0){hp=55;hunger=45;player.x=0;player.z=0;player.y=heightAt(0,0);toast("体力が尽きた！スタート地点に戻った")}updateUI()}
+function updateDay(dt){dayTime=(dayTime+dt/600)%1;const sunY=Math.sin(dayTime*Math.PI*2);sun.position.set(Math.cos(dayTime*Math.PI*2)*35,Math.max(1,sunY*40),20);const daylight=THREE.MathUtils.clamp((sunY+.05)*1.35,.035,1);sun.intensity=.08+daylight*1.9;scene.background.setRGB(.012+daylight*.52,.02+daylight*.56,.045+daylight*.48);scene.fog.color.copy(scene.background)}
+function updateCameraHint(){const bench=nearbyBench(),furnace=nearbyFurnace(),chest=nearbyChest(),forge=nearbyForge(),cave=nearestCave(),raft=nearestRaft(),r=nearestResource();currentTargetTree=r&&(r.type==="tree"||r.type==="giantTree")?r:null;$("interact").textContent=caveMode?"洞窟出口":cave?"洞窟":raftRiding?"降りる":raft?"乗る":bench?"作業台":furnace?"かまど":chest?"チェスト":forge?"鍛冶台":nearbyFarmPlot()?"畑":heldTool==="shovel"?(terrainFillMode===1?"盛土":terrainFillMode===2?"平坦化":"掘る") :"長押し攻撃";updateTreeHp(currentTargetTree)}
+
+function setupTouch(){
+ const joyEl=$("joystick"),stick=$("stick");
+ let worldTap=null;
+ function moveJoy(e){const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,l=Math.hypot(dx,dy);if(l>max){dx=dx/l*max;dy=dy/l*max}stick.style.transform=`translate(${dx}px,${dy}px)`;moveX=dx/max;moveY=dy/max}
+ joyEl.addEventListener("pointerdown",e=>{e.preventDefault();joy=true;joyId=e.pointerId;joyEl.setPointerCapture(e.pointerId);moveJoy(e)});
+ joyEl.addEventListener("pointermove",e=>{if(joy&&e.pointerId===joyId)moveJoy(e)});
+ function endJoy(e){if(e.pointerId!==joyId)return;joy=false;joyId=null;moveX=moveY=0;stick.style.transform="translate(0,0)"}
+ joyEl.addEventListener("pointerup",endJoy);joyEl.addEventListener("pointercancel",endJoy);
+ renderer.domElement.addEventListener("pointerdown",e=>{if(e.clientX<innerWidth*.38)return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;worldTap={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};renderer.domElement.setPointerCapture(e.pointerId)});
+ window.addEventListener("pointermove",e=>{if(e.pointerId!==lookId)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;if(worldTap&&worldTap.id===e.pointerId&&Math.hypot(e.clientX-worldTap.x,e.clientY-worldTap.y)>12)worldTap.moved=true;player.yaw-=dx*.006;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.004,-1.15,1.15);lastX=e.clientX;lastY=e.clientY});
+ const endLook=e=>{if(e.pointerId===lookId){if(worldTap&&worldTap.id===e.pointerId&&!worldTap.moved){const rect=renderer.domElement.getBoundingClientRect();aimRaycaster.setFromCamera(new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1),camera);aimRaycaster.far=4.5;const hits=aimRaycaster.intersectObject(world,true);if(hits.length){let obj=hits[0].object;while(obj&&obj.parent!==world)obj=obj.parent;if(obj&&obj.userData.building&&obj.userData.building.kind==="door")toggleDoor(obj)}}worldTap=null;lookId=null}};window.addEventListener("pointerup",endLook);window.addEventListener("pointercancel",e=>{if(e.pointerId===lookId){worldTap=null;lookId=null}});
+}
+setupTouch();
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(e.code==="Space")jump();if(e.key==="Escape"){$("chestui").style.display="none";activeChest=null}});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});
+const attackButton=$("interact");
+let attackPointerStart=0;
+attackButton.addEventListener("pointerdown",e=>{e.preventDefault();if(toggleRaft())return;if(caveMode){if(enterOrExitCave())return}else if(enterOrExitCave())return;const door=aimedDoor();if(door){toggleDoor(door);return}if(nearbyBench()){useBench();return}if(nearbyFurnace()){useFurnace();return}if(nearbyChest()){openChest(nearbyChest());return}if(nearbyForge()){useForge();return}if(nearbyFarmPlot()){useFarmPlot(nearbyFarmPlot());return}attackPointerStart=performance.now();beginCharge();lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;worldTap=null;try{attackButton.setPointerCapture(e.pointerId)}catch{}});
+attackButton.addEventListener("pointerup",e=>{e.preventDefault();const held=performance.now()-attackPointerStart;if(charging&&held<180){charging=false;hideCharge();if(pickupDrop())return;const r=nearestResource();if(r&&(r.type==="rock"||r.type==="banana"||r.type==="berry")){collect();return}toast("長押しでチャージ攻撃") }else releaseCharge()});
+attackButton.addEventListener("pointercancel",()=>{charging=false;hideCharge()});
+attackButton.addEventListener("lostpointercapture",()=>{if(charging){charging=false;hideCharge()}});
+
+$("invopen").onclick=()=>{$("inventory").style.display="flex";craftingAtBench=false;craftingAtForge=false;$("crafttitle").textContent="クラフト・建築";$("craftnote").textContent="バッグでは作業台のみ作成できます。ほかの道具や建築パーツは作業台で作ります。";renderInventory();requestAnimationFrame(fitInventoryCard)};
+$("invclose").onclick=()=>$("inventory").style.display="none";
+$("chestclose").onclick=()=>{$("chestui").style.display="none";activeChest=null};
+$("cookclose").onclick=()=>$("cookui").style.display="none";
+$("cookbag").onclick=()=>{$("inventory").style.display=$("inventory").style.display==="flex"?"none":"flex";craftingAtBench=false;renderInventory();requestAnimationFrame(fitInventoryCard)};
+$("smeltstart").onclick=()=>{if(cookBusy)return;if(cookSlots.fuel<1||cookSlots.meat<1){toast("木材1個と生肉1個を入れてね");return}cookSlots.fuel--;cookSlots.meat--;cookBusy=true;cookTimer=performance.now()+5000;$("cookstatus").textContent="調理中…（5秒）";updateCookUI();saveLocal();saveOnline()};
+$('cookoutputslot').addEventListener('click',()=>{const n=cookSlots.output||0;if(n<1){toast('完成品はまだありません');return}inventory.cookedMeat=(inventory.cookedMeat||0)+n;cookSlots.output=0;updateCookUI();updateUI();renderBagItems();saveLocal();saveOnline();toast(`焼き肉を${n}個回収した`)});
+document.querySelectorAll("[data-cookslot]").forEach(el=>{
+ el.addEventListener("dragover",e=>e.preventDefault());
+ el.addEventListener("drop",e=>{e.preventDefault();const k=e.dataTransfer.getData("text/plain");if(k)depositCookItem(k,el.dataset.cookslot)});
+ el.addEventListener("click",()=>{if(selectedCookItem){depositCookItem(selectedCookItem,el.dataset.cookslot,Math.max(1,parseInt($('dragqty')?.value||'1',10)||1));selectedCookItem=null}});
+});
+$("terrainMode").onclick=()=>{terrainFillMode=(terrainFillMode+1)%3;$("terrainMode").textContent=terrainFillMode===1?"盛土":terrainFillMode===2?"平坦化":"掘る";toast(terrainFillMode===1?"盛土：土2個で地面を高くする":terrainFillMode===2?"平坦化：立っている場所と同じ高さに整える":"掘削：土を集める／洞窟入口を探す")};
+$("rotatebuild").onclick=()=>{if(placement){placement.rotation+=(placement.kind==="floor"?Math.PI/2:Math.PI/4);updatePlacement()}};
+$("placeconfirm").onclick=confirmPlacement;$("placecancel").onclick=cancelPlacement;
+$("eatbanana").onclick=()=>{if(inventory.banana<1)return toast("バナナがない");inventory.banana--;hunger=Math.min(100,hunger+28);updateUI();renderBagItems();saveLocal()};
+$("eatberry").onclick=()=>{if(inventory.berry<1)return toast("ベリーがない");inventory.berry--;hunger=Math.min(100,hunger+15);updateUI();renderBagItems();saveLocal()};
+
+function startGame(){playing=true;$("menu").style.display="none";$("inventory").style.display="none";toast("冒険を始めよう！")}
+$("solo").onclick=()=>{online=false;roomCode=null;localStorage.removeItem("monkeySurvivalSave");savedBuildings=[];terrainEdits=[];caveFloorEdits=[];inventory={wood:0,stone:0,dirt:0,banana:0,berry:0,seeds:0,meat:0,cookedMeat:0,smeltedStone:0,hide:0,ironOre:0,coalOre:0,copperOre:0,goldOre:0,coal:0,copperIngot:0,goldIngot:0,caveCrystal:0,leatherHelmet:0,leatherVest:0,leatherGloves:0,leatherBoots:0};buildingItems={fire:0,bench:0,wall:0,floor:0,roof:0,door:0,furnace:0,chest:0,forge:0,raft:0,farmPlot:0,lantern:0};craftedTool={axe:false,pickaxe:false,ironPickaxe:false,shovel:false};equippedArmor={head:null,body:null,hands:null,feet:null};oxygen=100;hotbar=[null,null,null,null,null];heldTool=null;hp=100;hunger=100;stamina=100;player.x=0;player.z=0;seed=Math.floor(Math.random()*999999);player.y=heightAt(0,0);player.yaw=0;player.pitch=0;buildWorld(seed);equipTool(null);updateUI();renderBagItems();saveLocal();startGame()};
+$("continueGame").onclick=()=>{online=false;roomCode=null;loadLocal();buildWorld(seed);camera.position.set(player.x,player.y+1.62,player.z);camera.rotation.order="YXZ";camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;updateUI();renderBagItems();startGame()};
+$("host").onclick=()=>createRoom();
+$("join").onclick=()=>joinRoom($("roomcode").value.trim());
+
+let firebaseReady=false;
+// オンラインSDKは非同期で読み込む。読み込み失敗時も一人用の新規ワールド作成を妨げない。
+(async()=>{
+ try{
+  const [appMod,authMod,dbMod]=await Promise.all([
+   import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+   import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
+   import("https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js")
+  ]);
+  initializeApp=appMod.initializeApp;
+  getAuth=authMod.getAuth;signInAnonymously=authMod.signInAnonymously;onAuthStateChanged=authMod.onAuthStateChanged;
+  getDatabase=dbMod.getDatabase;ref=dbMod.ref;set=dbMod.set;get=dbMod.get;update=dbMod.update;onValue=dbMod.onValue;remove=dbMod.remove;onDisconnect=dbMod.onDisconnect;runTransaction=dbMod.runTransaction;push=dbMod.push;
+  const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);
+  signInAnonymously(auth).catch(e=>$("netstatus").textContent="匿名認証エラー："+e.message);
+  onAuthStateChanged(auth,u=>{if(u){playerId=u.uid;firebaseReady=true;$("netstatus").textContent="Firebase接続準備OK。部屋を作成できます。";loadOnline()}});
+ }catch(e){
+  firebaseReady=false;
+  $("netstatus").textContent="オンライン機能を読み込めませんでした（オフラインプレイは利用できます）："+e.message;
+ }
+})();
+
+function code6(){return String(Math.floor(100000+Math.random()*900000))}
+async function createRoom(){
+ if(!firebaseReady){toast("Firebase設定が未入力、または接続準備中です。画面の接続案内を確認してね");return}
+ if(!playerId)return toast("ログイン準備中");
+ let code=code6(),roomRef=ref(db,"rooms/"+code),tries=0;
+ while(tries++<8){let snap=await get(roomRef);if(!snap.exists())break;code=code6();roomRef=ref(db,"rooms/"+code)}
+ if(tries>8){toast("空いているルームコードを取得できませんでした。もう一度試してね");return}
+ const seedNow=Math.floor(Math.random()*999999999);
+ const room={host:playerId,seed:seedNow,createdAt:Date.now(),players:{[playerId]:{x:0,y:heightAt(0,0),z:0,yaw:0,name:"Monkey"}},resources:{},buildings:{}};
+ try{await set(roomRef,room);roomCode=code;isHost=true;online=true;await onDisconnect(ref(db,`rooms/${code}/players/${playerId}`)).remove();await enterRoom(code,seedNow);$("netstatus").textContent="部屋コード："+code+" を友達に共有してね";toast("部屋を作成："+code)}catch(e){toast("部屋作成失敗："+e.message)}
+}
+async function joinRoom(code){
+ if(!firebaseReady){toast("Firebase設定が未入力、または接続準備中です。画面の接続案内を確認してね");return}
+ if(!playerId)return toast("ログイン準備中");
+ if(!/^\d{6}$/.test(code))return toast("6桁のコードを入力してね");
+ try{
+  const rr=ref(db,"rooms/"+code),snap=await get(rr);if(!snap.exists())return toast("部屋が見つからない");
+  const room=snap.val(),members=room.players||{};
+  if(!members[playerId]&&Object.keys(members).length>=4)return toast("この部屋は満員です");
+  await set(ref(db,`rooms/${code}/players/${playerId}`),{x:0,y:heightAt(0,0),z:0,yaw:0,name:"Monkey",joinedAt:Date.now()});
+  await onDisconnect(ref(db,`rooms/${code}/players/${playerId}`)).remove();
+  roomCode=code;isHost=false;online=true;await enterRoom(code,room.seed);toast("ルームに参加しました");
+ }catch(e){toast("参加できません："+e.message)}
+}
+async function enterRoom(code,worldSeed){
+ if(roomUnsub)roomUnsub();if(playersUnsub)playersUnsub();if(resUnsub)resUnsub();if(buildUnsub)buildUnsub();
+ buildWorld(worldSeed);await loadOnline();
+ playersUnsub=onValue(ref(db,`rooms/${code}/players`),s=>updateRemotePlayers(s.val()));
+ resUnsub=onValue(ref(db,`rooms/${code}/resources`),s=>{const v=s.val()||{};for(const [id,state] of Object.entries(v)){const r=resourceData[id];if(r){r.active=!!state.active;r.respawnAt=state.respawnAt||0;r.hp=state.hp??(r.active?r.maxHp:0);r.group.visible=r.active}}});
+ buildUnsub=onValue(ref(db,`rooms/${code}/buildings`),s=>{const v=s.val()||{};for(const [id,g] of Object.entries(buildings)){if(id!=="preview"&&!v[id]){world.remove(g);delete buildings[id]}}for(const b of Object.values(v))placeBuilding(b)});
+ roomUnsub=onValue(ref(db,`rooms/${code}`),s=>{if(!s.exists()){toast("ホストが部屋を閉じました");leaveRoom()}});
+ startGame();updateUI();
+}
+async function leaveRoom(){
+ if(roomCode&&db&&playerId)await remove(ref(db,`rooms/${roomCode}/players/${playerId}`)).catch(()=>{});
+ if(roomUnsub)roomUnsub();if(playersUnsub)playersUnsub();if(resUnsub)resUnsub();if(buildUnsub)buildUnsub();
+ online=false;roomCode=null;updateUI();
+}
+addEventListener("beforeunload",()=>{if(online&&roomCode&&playerId)remove(ref(db,`rooms/${roomCode}/players/${playerId}`))});
+
+function syncNetwork(now){
+ if(!online||!roomCode||!playerId||now-lastSync<120)return;lastSync=now;
+ set(ref(db,`rooms/${roomCode}/players/${playerId}`),{x:player.x,y:player.y,z:player.z,yaw:player.yaw,name:"Monkey",updatedAt:Date.now()}).catch(()=>{});
+ if(now-lastSave>12000){lastSave=now;saveOnline()}
+}
+function animate(){
+ updateCharge();if(punchAnim>0){punchAnim=Math.max(0,punchAnim-.09);const k=Math.sin((1-punchAnim)*Math.PI);viewArm.position.set(0,0,-.42*k);viewArm.rotation.x=-.8*k;}else{viewArm.position.set(0,0,0);viewArm.rotation.x=0;}
+
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),now=performance.now();
+ if(playing){
+  updatePlayer(dt);updateStreamingWorld();updateSurvival(dt);updateDay(dt);updateResources(dt);updateCameraHint();updatePlacement();syncNetwork(now);
+ }
+ // animated little fire
+ for(const g of Object.values(buildings)){for(const c of g.children)if(c.userData.flame)c.scale.y=.85+Math.sin(now*.01)*.15}
+ renderer.render(scene,camera);
+}
+buildWorld(seed);loadLocal();renderHotbar();updateArmorUI();updateCookUI();camera.position.set(0,2,6);camera.lookAt(0,1,0);animate();
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))});
+</script>
+</body>
+</html>
